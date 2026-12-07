@@ -1,0 +1,12 @@
+# ROMEX sazlamalary. Bu faýly ".env" diýip göçüriň we öz bahalaryňyzy ýazyň.
+PORT=3000
+# Admin paroly: azyndan 8 belgi, çylşyrymly bolsun. Kodda ýazylmaýar, diňe şu ýerde.
+ADMIN_PASSWORD=
+# HTTPS (sertifikat) bilen işleýän hakyky saýtda 1 ýazyň. Diňe kompýuterde synag edilende 0.
+COOKIE_SECURE=1
+# Maglumat bazasynyň ýeri (islege görä)
+# DB_PATH=/var/lib/romex/romex.db
+# Telefona push bildiriş (islege görä). Açarlary almak üçin: npx web-push generate-vapid-keys
+VAPID_PUBLIC=
+VAPID_PRIVATE=
+VAPID_EMAIL=siziň@poçtaňyz.com

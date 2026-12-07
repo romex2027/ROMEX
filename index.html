@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="tk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ROMEX ОНЛАЙН МАГАЗИН</title>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0c2233"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap&subset=latin,latin-ext,cyrillic">
+<style>
+:root{color-scheme:light;--bg:#f1f5f4;--cd:#fff;--tx:#10222f;--mu:#5d7080;--ink:#0c2233;--jd:#0e7c66;--jl:#e2f3ee;--gd:#f2b134;--ln:#dce6e3;--rd:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0a141d;--cd:#112230;--tx:#e6eef2;--mu:#8ea3b3;--ink:#07121a;--jd:#2bbfa3;--jl:#12342f;--ln:#1e3446}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0a141d;--cd:#112230;--tx:#e6eef2;--mu:#8ea3b3;--ink:#07121a;--jd:#2bbfa3;--jl:#12342f;--ln:#1e3446}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--ink);color:#fff;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;border-bottom:3px solid var(--gd)}
+.hi{max-width:800px;margin:auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--gd);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:20px}
+.bn{font-weight:800;font-size:17px;line-height:1.1}.bn small{display:block;font-weight:600;opacity:.65;font-size:10.5px;letter-spacing:1.2px}
+.sp{flex:1}header button,.ls{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;position:relative;margin-left:6px;width:auto}
+.ls{font-weight:800;padding:8px 6px}.ls option{color:#000}
+.dot{position:absolute;top:-6px;right:-5px;background:var(--rd);border-radius:99px;font-size:11px;min-width:18px;padding:0 4px;text-align:center;font-weight:800}
+main{max-width:800px;margin:auto;padding:16px}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:27px;line-height:1.2;margin:0 0 8px}h2{margin:0 0 4px;font-size:19px}.mu{color:var(--mu);font-size:13px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mu);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px 13px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--jl);border-color:var(--jd)}
+.btn{background:var(--jd);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}
+.btn.g{background:transparent;color:var(--tx);border:1.5px solid var(--ln)}.btn.w{width:100%;margin-top:14px}.btn.s{padding:8px 13px;font-size:13px}.btn.y{background:var(--gd);color:var(--ink)}
+.tabs{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:14px;margin-bottom:6px}.tabs button{flex:1;border:0;background:transparent;color:var(--mu);padding:10px;border-radius:10px;font:inherit;font-weight:800;cursor:pointer}.tabs button.on{background:var(--cd);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.hero{background:var(--ink);color:#fff;border-radius:20px;padding:26px 20px;margin-bottom:14px}.hero p{margin:0 0 18px;opacity:.75}
+.route{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}.route i{flex:1;height:2px;background:linear-gradient(90deg,var(--gd) 50%,transparent 50%) 0 0/8px 2px}.route span{background:rgba(255,255,255,.12);padding:5px 9px;border-radius:99px;white-space:nowrap}
+.err{color:var(--rd);font-size:13px;font-weight:600;min-height:18px;margin-top:8px}
+.op{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:2px solid var(--ln);border-radius:14px;padding:13px 14px;margin-top:10px;cursor:pointer;position:relative}
+.op input{position:absolute;opacity:0}.op.on{border-color:var(--jd);background:var(--jl)}.op.s.on{border-color:var(--rd);background:rgba(214,69,69,.1)}
+.op .oh{display:flex;flex-direction:column}.op .oh b{font-size:15px}.op .oh i{font-style:normal;font-size:12px;color:var(--mu)}
+.op .big{font-size:22px;font-weight:800;text-align:right}.op .mu{grid-column:1/3}
+.row{display:flex;gap:12px;align-items:center}.g1{flex:1;min-width:0}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.th{width:62px;height:62px;border-radius:12px;object-fit:cover;background:var(--ln);flex:none}
+.bd{display:inline-block;background:var(--jl);color:var(--jd);border-radius:99px;padding:4px 11px;font-size:12px;font-weight:800;white-space:nowrap}.bd.w{background:#fff3d6;color:#8a5a00}.bd.ok{background:var(--jd);color:#fff}.bd.x{background:var(--rd);color:#fff}
+.pg{display:flex;gap:3px;margin:14px 0 4px}.pg i{flex:1;height:6px;border-radius:3px;background:var(--ln)}.pg i.d{background:var(--jd)}.pg i.c{background:var(--gd)}.pg i.x{background:var(--rd)}
+.pl{margin:12px 0 0;padding:11px 13px;border-radius:12px;background:#fff3d6;color:#6b4500;font-size:13px;font-weight:600}.pl.ok{background:var(--jl);color:var(--jd)}.pl.x{background:rgba(214,69,69,.13);color:var(--rd)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--jd)}
+.tl{list-style:none;margin:12px 0 0;padding:0}.tl li{position:relative;padding:0 0 12px 28px;color:var(--mu);font-size:14px}
+.tl li:before{content:"";position:absolute;left:4px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--ln)}
+.tl li:after{content:"";position:absolute;left:9px;top:17px;width:2px;height:calc(100% - 13px);background:var(--ln)}.tl li:last-child:after{display:none}
+.tl li.d{color:var(--tx)}.tl li.d:before,.tl li.d:after{background:var(--jd)}.tl li.c{font-weight:800}.tl li.c:before{background:var(--gd);box-shadow:0 0 0 4px #f2b13355}
+.pay{background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}.pay div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.pay div span:last-child{text-align:right}.pay .t{font-weight:800;border-top:1px dashed var(--ln);margin-top:5px;padding-top:8px}.pay .t.k{font-size:17px;color:var(--jd)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.stats .card{margin:0;padding:13px;text-align:center}.stats b{font-size:24px;display:block}
+.nt{padding:10px 0;border-bottom:1px solid var(--ln)}.nt:last-child{border:0}.nt.u b{color:var(--jd)}
+.chk{width:20px;height:20px;flex:none;accent-color:var(--jd)}
+.bar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--ink);color:#fff;border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center}.bar select{flex:1}
+.ed{overflow:hidden}.ed.in{animation:ein .3s ease}.ed.cl{animation:eout .33s ease forwards}
+@keyframes ein{from{opacity:0;max-height:0}to{opacity:1;max-height:900px}}@keyframes eout{from{opacity:1;max-height:900px}to{opacity:0;max-height:0}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);transform:translateX(-50%);background:var(--ink);color:#fff;border:2px solid var(--jd);padding:10px 20px;border-radius:99px;font-weight:800;z-index:20;white-space:nowrap;animation:tin .25s ease,tout .3s ease 1.55s forwards}
+@keyframes tin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}@keyframes tout{to{opacity:0}}
+.sl{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu);margin-bottom:10px}
+.sw{position:relative;height:60px;border-radius:99px;background:var(--bg);border:2px solid var(--ln);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:14px;display:flex;align-items:center;justify-content:space-between;padding:0 62px;font-size:12px;font-weight:800;color:var(--mu)}
+.sw .fl{position:absolute;top:0;bottom:0;width:0;background:var(--jd);opacity:.92}.sw.g .fl{right:0}.sw.r .fl{left:0;background:var(--rd)}
+.sw .hd{position:absolute;top:4px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;cursor:grab;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:2;transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
+.sw .ok{right:4px;background:var(--jd)}.sw .x{left:4px;background:var(--rd)}
+.sw.drag .hd{transition:none}.sw.drag .hd:not(.on){opacity:0}.sw span{position:relative;z-index:1;transition:opacity .2s;text-align:center}.sw.drag span{opacity:0}
+.sw .fin{position:absolute;inset:0;display:none;place-items:center;color:#fff;font-size:17px;font-weight:800;z-index:3}
+.sw.dn{border-color:transparent}.sw.dn .fin{display:grid;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}.sw.dn .hd,.sw.dn span{opacity:0}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.cbn{margin-top:14px;background:var(--rd);color:#fff;border-radius:99px;padding:15px;text-align:center;font-weight:800;font-size:17px;animation:pop .3s ease}
+.cu{margin-top:12px;padding:10px 13px;border-radius:12px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}a.btn{text-decoration:none;display:inline-block;color:#fff}
+.sec{margin:18px 2px 8px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}.sec em{font-style:normal;background:var(--gd);color:var(--ink);border-radius:99px;padding:1px 9px;font-size:12px}
+@media(prefers-reduced-motion:reduce){.ed.in,.ed.cl,.toast,.cbn,.sw .fin{animation-duration:.01s}.sw .hd{transition:none}}
+</style></head><body>
+<header><div class="hi"><div class="logo">R</div><div class="bn">ROMEX<small>ОНЛАЙН МАГАЗИН</small></div><div class="sp"></div><span id="hb"></span></div></header>
+<main id="app"></main>
+<script>
+const K={
+hero1:["Hytaýdan Türkmenistana, ädimme-ädim yzarlaň","Из Китая в Туркменистан: следите за каждым этапом","From China to Turkmenistan, track every step","Çin’den Türkmenistan’a, her adımı takip edin"],
+hero2:["Pinduoduo we beýleki dükanlardan sargyt ediň. Bahasyny manatda öňünden görüň, ýoluny sahypadan yzarlaň.","Заказывайте на Pinduoduo и в других магазинах. Сразу видите цену в манатах и следите за посылкой на сайте.","Order from Pinduoduo and other shops. See the price in manat upfront and follow your parcel on the site.","Pinduoduo ve diğer mağazalardan sipariş verin. Fiyatı baştan manat olarak görün, kargonuzu siteden takip edin."],
+rt1:["Hytaý","Китай","China","Çin"],rt2:["Kargo ammary","Склад","Warehouse","Depo"],rt3:["Aşgabat","Ашхабад","Ashgabat","Aşkabat"],rt4:["Welaýat","Велаят","Region","Bölge"],
+in:["Giriş","Вход","Log in","Giriş"],up:["Registrasiýa","Регистрация","Sign up","Kayıt"],adm:["Admin","Админ","Admin","Yönetici"],
+nm:["Adyňyz","Ваше имя","Your name","Adınız"],ph:["Telefon belgisi","Номер телефона","Phone number","Telefon numarası"],pw:["Parol","Пароль","Password","Şifre"],
+bUp:["Registrasiýa et","Зарегистрироваться","Create account","Kayıt ol"],bIn:["Girmek","Войти","Log in","Giriş yap"],out:["Çykmak","Выйти","Log out","Çıkış"],
+e1:["Parol nädogry","Неверный пароль","Wrong password","Şifre yanlış"],
+e2:["Telefon belgisini we azyndan 4 belgili parol ýazyň","Введите телефон и пароль от 4 символов","Enter a phone number and a password of at least 4 characters","Telefon numarası ve en az 4 karakterli şifre girin"],
+e3:["Bu telefon belgisi bilen registrasiýa edilen","Этот номер уже зарегистрирован","This phone number is already registered","Bu numara zaten kayıtlı"],
+e4:["Adyňyzy ýazyň","Введите имя","Enter your name","Adınızı girin"],e5:["Telefon ýa-da parol nädogry","Неверный телефон или пароль","Wrong phone or password","Telefon veya şifre yanlış"],
+e6:["Harydyň suratyny ýa-da ssylkasyny goşuň","Добавьте фото или ссылку на товар","Add an item photo or link","Ürün fotoğrafı veya bağlantısı ekleyin"],
+e7:["Harydyň ¥ bahasyny ýazyň","Введите цену товара в ¥","Enter the item price in ¥","Ürün fiyatını ¥ olarak girin"],e8:["Sebäbi saýlaň","Выберите причину","Choose a reason","Bir neden seçin"],
+e9:["Gaty köp synanyşyk. Birneme garaşyň","Слишком много попыток. Подождите","Too many attempts. Please wait","Çok fazla deneme. Biraz bekleyin"],e10:["Ýalňyşlyk ýüze çykdy. Täzeden synanyşyň","Произошла ошибка. Попробуйте ещё раз","Something went wrong. Please try again","Bir hata oluştu. Tekrar deneyin"],
+pbt:["Telefona bildirişi aç","Включить уведомления на телефоне","Enable phone notifications","Telefon bildirimlerini aç"],pon:["Bildirişler açyldy ✓","Уведомления включены ✓","Notifications enabled ✓","Bildirimler açıldı ✓"],
+tmy:["Sargytlarym ({0})","Мои заказы ({0})","My orders ({0})","Siparişlerim ({0})"],tnew:["+ Täze sargyt","+ Новый заказ","+ New order","+ Yeni sipariş"],
+hi:["Salam, {0}","Здравствуйте, {0}","Hello, {0}","Merhaba, {0}"],
+empty:["Heniz sargydyňyz ýok. «Täze sargyt» düwmesine basyp, ilkinji sargydy iberiň.","Заказов пока нет. Нажмите «Новый заказ», чтобы отправить первый.","No orders yet. Tap “New order” to send your first one.","Henüz siparişiniz yok. İlk siparişi “Yeni sipariş” ile gönderin."],
+nt:["Täze sargyt","Новый заказ","New order","Yeni sipariş"],
+nh:["Haryda seredip, ¥ bahasyny ýazyň. Manatdaky bahany aşakda görersiňiz.","Посмотрите на товар и введите цену в ¥. Цену в манатах увидите ниже.","Find the item and enter its price in ¥. You will see the manat price below.","Ürüne bakıp fiyatını ¥ olarak girin. Manat fiyatını aşağıda göreceksiniz."],
+fp:["Harydyň suraty","Фото товара","Item photo","Ürün fotoğrafı"],fl:["Ssylka (islege görä)","Ссылка (по желанию)","Link (optional)","Bağlantı (isteğe bağlı)"],
+fy:["Bahasy (¥ yuan, 1 sany)","Цена (¥ юань, за 1 шт.)","Price (¥ yuan, per item)","Fiyat (¥ yuan, 1 adet)"],fq:["Sany","Кол-во","Qty","Adet"],
+fc:["Reňki / razmeri","Цвет / размер","Color / size","Renk / beden"],fn:["Bellik","Примечание","Note","Not"],
+fpay:["Töleg görnüşini saýlaň","Выберите способ оплаты","Choose payment option","Ödeme seçeneğini seçin"],send:["Sargyt ibermek","Отправить заказ","Place order","Siparişi gönder"],
+p0:["100% öňünden töleg","100% предоплата","100% prepayment","%100 peşin ödeme"],p1:["50% öňünden töleg","50% предоплата","50% prepayment","%50 peşin ödeme"],p2:["Töleg soňundan","Оплата в конце","Pay at the end","Ödeme en sonda"],
+pmL:["Töleg usuly","Способ оплаты","Payment method","Ödeme yöntemi"],pm0:["Nagt","Наличные","Cash","Nakit"],pm1:["Kart (bank programmasy arkaly)","Карта (через банковское приложение)","Card (via bank app)","Kart (banka uygulamasıyla)"],cpy:["Kopiýala","Копировать","Copy","Kopyala"],cpd:["Belgi göçürildi ✓","Номер скопирован ✓","Number copied ✓","Numara kopyalandı ✓"],cl:["Jaň et","Позвонить","Call","Ara"],
+rate:["1 ¥ = {0} manat","1 ¥ = {0} манат","1 ¥ = {0} TMT","1 ¥ = {0} manat"],ppre:["Öňünden tölenýän: {0}","Предоплата: {0}","Prepayment: {0}","Peşin: {0}"],
+pno:["Öňünden töleg ýok, hemmesi soňundan","Без предоплаты, всё в конце","No prepayment, everything at the end","Peşin yok, tamamı en sonda"],
+phint:["¥ bahany ýazanyňyzda görkeziler","Появится после ввода цены в ¥","Shown once you enter the ¥ price","¥ fiyatını girince görünür"],mn:["manat","манат","TMT","manat"],
+ord:["Sargyt №{0}","Заказ №{0}","Order №{0}","Sipariş №{0}"],pcs:["{0} sany","{0} шт.","{0} pcs","{0} adet"],wait:["Garaşylýar","Ожидает","Pending","Bekliyor"],
+pa:["Täze sargyt. Kabul etseňiz, müşderä habar gider we ýol başlanar.","Новый заказ. После принятия клиент получит уведомление, и путь начнётся.","New order. Once you accept, the customer is notified and tracking starts.","Yeni sipariş. Kabul ederseniz müşteriye bildirim gider ve süreç başlar."],
+pc:["Sargydyňyz iberildi. Admin kabul edenden soň size habar bereris, ýol şondan başlanýar.","Заказ отправлен. Мы сообщим, когда администратор его примет, и тогда начнётся путь.","Your order is sent. We will notify you once the admin accepts it, then tracking begins.","Siparişiniz gönderildi. Yönetici kabul edince haber vereceğiz, süreç o zaman başlar."],
+tl:["Ýol çyzygy","Этапы пути","Tracking","Takip"],
+l1:["Haryt: ¥{0} × {1}","Товар: ¥{0} × {1}","Item: ¥{0} × {1}","Ürün: ¥{0} × {1}"],l2:["Öňünden tölenýän ({0}%)","Предоплата ({0}%)","Prepayment ({0}%)","Peşin ({0}%)"],
+l3:["Kargo tölegi","Стоимость карго","Cargo fee","Kargo ücreti"],l3h:["Türkmenistan ammaryna baranda hasaplanar","Рассчитывается по прибытии на склад в Туркменистане","Calculated when it reaches the Turkmenistan warehouse","Türkmenistan deposuna ulaşınca hesaplanır"],
+l4:["Jemi (haryt + kargo)","Итого (товар + карго)","Total (item + cargo)","Toplam (ürün + kargo)"],l5:["Galan töleg (gowşurylanda)","Остаток (при получении)","Remaining (on delivery)","Kalan ödeme (teslimde)"],
+l6:["Galan töleg","Остаток","Remaining","Kalan ödeme"],paid:["Tölendi ✓","Оплачено ✓","Paid ✓","Ödendi ✓"],pk:["{0} + kargo","{0} + карго","{0} + cargo","{0} + kargo"],
+s1:["Sargyt kabul edildi","Заказ принят","Order accepted","Sipariş kabul edildi"],s2:["Hytaý dükanynda taýýarlanýar","Готовится в китайском магазине","Being prepared at the China shop","Çin’deki mağazada hazırlanıyor"],
+s3:["Türkmenistana, kargo ammaryna ugradyldy","Отправлен на склад карго в Туркменистане","Sent to the cargo warehouse in Turkmenistan","Türkmenistan’daki kargo deposuna gönderildi"],
+s4:["Türkmenistan kargo ammaryna gowşuryldy","Доставлен на склад карго в Туркменистане","Arrived at the Turkmenistan cargo warehouse","Türkmenistan kargo deposuna teslim edildi"],
+s5:["Aşgabada ugrady","Отправлен в Ашхабад","Sent to Ashgabat","Aşkabat’a gönderildi"],s6:["Aşgabada geldi","Прибыл в Ашхабад","Arrived in Ashgabat","Aşkabat’a ulaştı"],
+s7:["Welaýata ugradyldy","Отправлен в велаят","Sent to the region","Bölgeye gönderildi"],s8:["Welaýata geldi","Прибыл в велаят","Arrived in the region","Bölgeye ulaştı"],s9:["Gowşuryldy","Выдан","Delivered","Teslim edildi"],
+sT:["Jemi sargyt","Всего заказов","Total orders","Toplam sipariş"],sW:["Ýolda","В пути","In transit","Yolda"],sN:["Täze","Новые","New","Yeni"],
+hn:["Täze sargytlar","Новые заказы","New orders","Yeni siparişler"],ha:["Kabul edilen sargytlar","Принятые заказы","Accepted orders","Kabul edilen siparişler"],
+all:["Ähli statuslar","Все статусы","All statuses","Tüm durumlar"],acc:["Kabul et","Принять","Accept","Kabul et"],
+sel:["Bellemek (köp sargydy bile üýtgetmek üçin)","Выбрать (для массового изменения)","Select (to change many at once)","Seç (toplu değiştirmek için)"],
+nxt:["{0}-nji ädime geçir: {1}","Перевести на шаг {0}: {1}","Move to step {0}: {1}","{0}. adıma geç: {1}"],
+done:["Sargyt gowşuryldy ✓","Заказ выдан ✓","Order delivered ✓","Sipariş teslim edildi ✓"],set:["Töleg we beýleki sazlamalar","Оплата и настройки","Payment and settings","Ödeme ve ayarlar"],
+sv:["Ýatda sakla","Сохранить","Save","Kaydet"],sd:["Ýatda saklandy ✓","Сохранено ✓","Saved ✓","Kaydedildi ✓"],
+cm:["Kargo tölegi heniz ýazylmady. Ýazyň, müşderä jemi bilen habar gider.","Стоимость карго не указана. Введите её, клиент получит уведомление с итогом.","Cargo fee is not set. Enter it and the customer is notified with the total.","Kargo ücreti girilmedi. Girin, müşteriye toplamla birlikte bildirim gider."],
+cp:["Kargo tölegi, manat","Карго, манат","Cargo fee, manat","Kargo ücreti, manat"],sendS:["Ibermek","Отправить","Send","Gönder"],
+fpre:["Öňünden tölenýän (manat)","Предоплата (манат)","Prepayment (manat)","Peşin (manat)"],fcg:["Kargo tölegi (4-nji statusdan)","Карго (с 4-го статуса)","Cargo fee (from step 4)","Kargo ücreti (4. adımdan)"],
+fst:["Status","Статус","Status","Durum"],fpd:["Galan töleg tölendi","Остаток оплачен","Remaining paid","Kalan ödendi"],lnk:["Ssylka","Ссылка","Link","Bağlantı"],
+nte:["Bellik: {0}","Примечание: {0}","Note: {0}","Not: {0}"],none:["Heniz kabul edilen sargyt ýok","Принятых заказов пока нет","No accepted orders yet","Henüz kabul edilen sipariş yok"],
+rts:["Walýuta kurslary (1 ¥ = manat)","Курсы валют (1 ¥ = манат)","Exchange rates (1 ¥ = manat)","Döviz kurları (1 ¥ = manat)"],rsv:["Kurslary ýatda sakla","Сохранить курсы","Save rates","Kurları kaydet"],
+rnt:["Täze kurs diňe täze sargytlara degişli.","Новый курс действует только для новых заказов.","A new rate applies to new orders only.","Yeni kur yalnızca yeni siparişler için geçerlidir."],
+chg:["Üýtget","Применить","Apply","Uygula"],bt:["Bildirişler","Уведомления","Notifications","Bildirimler"],be:["Heniz bildiriş ýok","Уведомлений пока нет","No notifications yet","Henüz bildirim yok"],
+cn:["Ýatyryldy","Отменён","Cancelled","İptal edildi"],cnb:["Sargydy ýatyrmak","Отменить заказ","Cancel order","Siparişi iptal et"],cnl:["Ýatyr","Отмена","Cancel","İptal"],
+cnq:["Sebäbini saýlaň","Выберите причину","Choose a reason","Nedeni seçin"],r0a:["Müşderi halamady","Клиенту не понравилось","Customer did not like it","Müşteri beğenmedi"],
+r0c:["Halamadym","Мне не понравилось","I did not like it","Beğenmedim"],r1:["Razmer bolmady","Не подошёл размер","Wrong size","Beden uymadı"],
+r2:["Abat gelmedi, zeper ýeten","Повреждён при доставке","Arrived damaged","Hasarlı geldi"],r3:["Materialy gowy däl","Плохой материал","Poor material quality","Malzeme kalitesiz"],
+r4:["Başga","Другое","Other","Diğer"],r4p:["Sebäbini ýazyň","Опишите причину","Write the reason","Nedeni yazın"],
+cok:["Tassykla","Подтвердить","Confirm","Onayla"],cback:["Yza","Назад","Back","Geri"],cby:["Sebäp: {0}","Причина: {0}","Reason: {0}","Neden: {0}"],
+n_new:["Täze sargyt №{0}: {1}, ¥{2} = {3}, {4}","Новый заказ №{0}: {1}, ¥{2} = {3}, {4}","New order №{0}: {1}, ¥{2} = {3}, {4}","Yeni sipariş №{0}: {1}, ¥{2} = {3}, {4}"],
+n_snt:["Sargyt №{0} iberildi. Admin kabul edenden soň size habar bereris.","Заказ №{0} отправлен. Сообщим, когда администратор его примет.","Order №{0} sent. We will notify you when the admin accepts it.","Sipariş №{0} gönderildi. Yönetici kabul edince haber vereceğiz."],
+n_acc:["Sargydyňyz kabul edildi (№{0}). Biz işe başladyk.","Ваш заказ принят (№{0}). Мы приступили к работе.","Your order was accepted (№{0}). We have started working on it.","Siparişiniz kabul edildi (№{0}). İşleme başladık."],
+n_st:["Sargyt №{0}: {1}","Заказ №{0}: {1}","Order №{0}: {1}","Sipariş №{0}: {1}"],
+n_st2:["Sargyt №{0}: {1}. Kargo tölegi: {2}, jemi: {3}","Заказ №{0}: {1}. Карго: {2}, итого: {3}","Order №{0}: {1}. Cargo fee: {2}, total: {3}","Sipariş №{0}: {1}. Kargo ücreti: {2}, toplam: {3}"],
+n_cg:["Sargyt №{0}: kargo tölegi {1}, jemi {2}. Galan töleg gowşurylanda tölenýär.","Заказ №{0}: карго {1}, итого {2}. Остаток оплачивается при получении.","Order №{0}: cargo fee {1}, total {2}. The remainder is paid on delivery.","Sipariş №{0}: kargo ücreti {1}, toplam {2}. Kalan tutar teslimde ödenir."],
+n_pd:["Sargyt №{0}: töleg kabul edildi. Sag boluň!","Заказ №{0}: оплата получена. Спасибо!","Order №{0}: payment received. Thank you!","Sipariş №{0}: ödeme alındı. Teşekkürler!"],
+n_cx:["Sargyt №{0} ýatyryldy. Sebäbi: {1}","Заказ №{0} отменён. Причина: {1}","Order №{0} was cancelled. Reason: {1}","Sipariş №{0} iptal edildi. Neden: {1}"],
+n_cxc:["Müşderi sargyt №{0} ýatyrdy. Sebäbi: {1}","Клиент отменил заказ №{0}. Причина: {1}","The customer cancelled order №{0}. Reason: {1}","Müşteri №{0} siparişini iptal etti. Neden: {1}"]};
+const LC=["ru-RU","ru-RU","en-GB","tr-TR"],LG=["tk","ru","en","tr"],PC=[100,50,0];
+let li=0;try{li=+localStorage.getItem("romexlg")||0}catch(e){}
+const t=(k,...a)=>(K[k]?K[k][li]:k).replace(/\{(\d)\}/g,(m,i)=>a[i]==null?"":a[i]);
+async function api(p,b){const r=await fetch("/api/"+p,{method:b===undefined?"GET":"POST",headers:{"Content-Type":"application/json"},body:b===undefined?undefined:JSON.stringify(b),credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.e||"e10"),{code:j.e||"e10"});return j}
+const ec=e=>t(e.code in K?e.code:"e10");
+async function refresh(){try{const j=await api("state");me=j.me;D=j.d}catch(e){}go()}
+async function act(p,b,quiet){try{await api(p,b)}catch(e){toast(ec(e))}if(!quiet)await refresh()}
+let D={u:[],o:[],n:[],rt:[3.1,3.3,3.5]};
+let me=null,au="in",tab="list",opn=null,fresh=0,cxo=null,cxr=-1,sel=new Set(),flt=-1,bell=false,img="",pl=0,pm=0;
+const $=s=>document.querySelector(s),V=i=>($("#"+i)||{}).value||"";
+const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const M=n=>(Math.round((+n||0)*100)/100)+" "+t("mn"),DT=x=>new Date(x).toLocaleString(LC[li],{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const bad=m=>{$("#er").textContent=m},rs=(i,c,x)=>i==4?(x||t("r4")):t(i==0?(c?"r0c":"r0a"):"r"+i);
+function setL(i){li=i;try{localStorage.setItem("romexlg",i)}catch(e){}document.documentElement.lang=LG[i];go()}
+function ntx(n){if(n.msg)return E(n.msg);const A=(n.a||[]).slice(),k=n.k;
+ if(k=="n_new"){A[1]=E(A[1]);A[3]=M(A[3]);A[4]=t("p"+A[4])}
+ else if(k=="n_st"||k=="n_st2"){A[1]=t("s"+A[1]);if(k=="n_st2"){A[2]=M(A[2]);A[3]=M(A[3])}}
+ else if(k=="n_cg"){A[1]=M(A[1]);A[2]=M(A[2])}
+ else if(k=="n_cx"||k=="n_cxc")A[1]=E(rs(A[1],k=="n_cx",A[2]));
+ return t(k,...A)}
+function cpy(p){const ok=()=>toast(t("cpd")),old=()=>{const a=document.createElement("textarea");a.value=p;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){toast(p)}a.remove()};
+ try{navigator.clipboard.writeText(p).then(ok,old)}catch(e){old()}}
+function toast(m){const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),1900)}
+function hdr(){const c=me?D.n.filter(n=>!n.r).length:0;
+ $("#hb").innerHTML=`<select class="ls" onchange="setL(+this.value)">${["TM","RU","EN","TR"].map((n,i)=>`<option value="${i}" ${li==i?"selected":""}>${n}</option>`).join("")}</select>`+(me?`<button onclick="bell=!bell;go()">🔔${c?`<span class="dot">${c}</span>`:""}</button><button onclick="out()">${t("out")}</button>`:"")}
+function go(){const ph=me?(me.role=="a"?"admin":me.ph):"";
+ $("#app").innerHTML=!me?vAuth():(bell?vBell(ph):"")+(me.role=="a"?vAdm():vCus());
+ hdr();if($("#ops"))ops();swInit();fresh=0}
+async function out(){try{await api("logout",{})}catch(e){}me=null;bell=false;cxo=null;D={u:[],o:[],n:[],rt:D.rt};go()}
+async function poll(){if(!me)return;try{const j=await api("state");if(!j.me){me=null;return go()}
+ const a=document.activeElement,busy=(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$("#app").contains(a))||(tab=="new"&&me.role=="c")||$(".sw.drag");D=j.d;if(busy)hdr();else go()}catch(e){}}
+const u8=k=>{const b=atob((k+"=".repeat((4-k.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
+async function pushOn(){try{const c=await api("config");if(!c.vapid)return toast(t("e10"));const reg=await navigator.serviceWorker.register("/sw.js");if(await Notification.requestPermission()!="granted")return;
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(c.vapid)});await api("push",{sub:sub.toJSON(),lg:li});toast(t("pon"));go()}catch(e){toast(t("e10"))}}
+const pushBtn=()=>("Notification"in window&&"serviceWorker"in navigator&&Notification.permission!="granted")?`<button class="btn s" style="margin:8px 0" onclick="pushOn()">🔔 ${t("pbt")}</button>`:"";
+function vBell(ph){const ns=D.n.filter(n=>n.ph==ph).slice(0,30),h=`<div class="card"><h2>${t("bt")}</h2>${pushBtn()}`+(ns.length?ns.map(n=>`<div class="nt ${n.r?"":"u"}"><b>${ntx(n)}</b><div class="mu">${DT(n.t)}</div></div>`).join(""):`<div class="mu">${t("be")}</div>`)+`</div>`;const un=D.n.some(n=>!n.r);D.n.forEach(n=>{n.r=1});if(un)api("read",{}).catch(()=>{});return h}
+function vAuth(){
+ const adm=au=="adm",T=(k,x)=>`<button class="${au==k?"on":""}" onclick="au='${k}';go()">${t(x)}</button>`;
+ return `<div class="hero"><h1>${t("hero1")}</h1><p>${t("hero2")}</p><div class="route"><span>${t("rt1")}</span><i></i><span>${t("rt2")}</span><i></i><span>${t("rt3")}</span><i></i><span>${t("rt4")}</span></div></div>
+ <div class="card"><div class="tabs">${T("in","in")}${T("up","up")}${T("adm","adm")}</div>
+ ${au=="up"?`<label class="f">${t("nm")}</label><input id="nm" autocomplete="name">`:""}
+ ${adm?"":`<label class="f">${t("ph")}</label><input id="ph" type="tel" inputmode="tel" placeholder="+993 6X XXXXXX" autocomplete="tel">`}
+ <label class="f">${t("pw")}</label><input id="pw" type="password" autocomplete="current-password"><div class="err" id="er"></div>
+ <button class="btn w" onclick="doAuth()">${t(au=="up"?"bUp":"bIn")}</button></div>`}
+async function doAuth(){const pw=V("pw"),ph=V("ph").replace(/\s/g,"");
+ if(au!="adm"&&(!ph||pw.length<4))return bad(t("e2"));
+ if(au=="up"&&!V("nm").trim())return bad(t("e4"));
+ try{await api(au=="adm"?"admin":au=="up"?"register":"login",{ph,pw,nm:V("nm").trim()})}catch(e){return bad(ec(e))}
+ tab="list";await refresh()}
+function tl(o){return `<ul class="tl">`+[1,2,3,4,5,6,7,8,9].map(n=>{const l=o.log.filter(x=>x.st==n).pop();return `<li class="${n<o.st?"d":n==o.st?"d c":""}">${t("s"+n)}${l?` <span class="mu">${DT(l.t)}</span>`:""}</li>`}).join("")+`</ul>`}
+function pg(o){return `<div class="pg">`+[1,2,3,4,5,6,7,8,9].map(n=>`<i class="${n<o.st?"d":n==o.st?(o.cx?"x":"c"):""}"></i>`).join("")+`</div>`}
+function pay(o){
+ const c=o.cargo!=null&&o.st>=4,tot=(+o.price||0)+(+o.cargo||0),pre=+o.pre||0;
+ return `<div class="pay"><div><span>${t("l1",o.yt,o.rate)}</span><span>${M(o.price)}</span></div><div><span>${t("l2",o.pct)}</span><span>${M(pre)}</span></div><div><span>${t("l3")}</span><span>${c?M(o.cargo):`<span class="mu">${t("l3h")}</span>`}</span></div>`
+ +(c?`<div class="t"><span>${t("l4")}</span><span>${M(tot)}</span></div><div class="t k"><span>${t("l5")}</span><span>${o.paid?t("paid"):M(tot-pre)}</span></div>`:`<div class="t"><span>${t("l6")}</span><span>${o.paid?t("paid"):t("pk",M((+o.price||0)-pre))}</span></div>`)+`</div>`}
+function oc(o,adm){
+ const w=o.st==0,x=!!o.cx;
+ return `<div class="row">${o.img?`<img class="th" src="${o.img}" alt="">`:`<div class="th"></div>`}<div class="g1"><b>${t("ord",o.id)}</b><div class="mu">${DT(o.t)} · ${t("pcs",E(o.qty))}${o.op?" · "+E(o.op):""}</div><div class="mu">${t("p"+o.pl)}${o.pm!=null?" · "+(o.pm?"💳":"💵")+" "+t("pm"+o.pm).split(" (")[0]:""}</div></div><span class="bd ${x?"x":w?"w":o.st==9?"ok":""}">${x?"✕ "+t("cn"):w?t("wait"):o.st+"/9"}</span></div>`
+ +(adm?`<div class="cu"><span>👤 ${E((D.u.find(u=>u.ph==o.ph)||{}).nm)}<br><span class="mu">${E(o.ph)}</span></span><span style="display:flex;gap:6px"><a class="btn s" href="tel:${E(o.ph)}" target="_blank" rel="noopener">📞 ${t("cl")}</a><button class="btn s g" data-p="${E(o.ph)}" onclick="cpy(this.dataset.p)">${t("cpy")}</button></span></div>`:"")+(w?`<div class="pl">${t(adm?"pa":"pc")}</div>`:`<div style="margin-top:12px"><b>${t("s"+o.st)}</b></div>`+pg(o))
+ +(x?`<div class="pl x">${t("cby",E(rs(o.cx.r,!adm,o.cx.x)))}</div>`:"")
+ +pay(o)+(w?"":`<details><summary>${t("tl")}</summary>${tl(o)}</details>`)}
+function cxp(o,c){return `<div class="cbn">✕ ${t("cn")}</div><div class="mu" style="margin-top:12px;font-weight:700">${t("cnq")}</div>`+[0,1,2,3,4].map(i=>`<label class="op s ${cxr==i?"on":""}"><input type="radio" name="cx" ${cxr==i?"checked":""} onchange="cxr=${i};go()"><span class="oh"><b>${E(rs(i,c))}</b></span></label>`).join("")+(cxr==4?`<textarea id="cxt" rows="2" placeholder="${t("r4p")}" style="margin-top:10px"></textarea>`:"")+`<div id="cxe" class="err"></div><div class="row"><button class="btn g g1" onclick="cxo=null;cxr=-1;go()">${t("cback")}</button><button class="btn g1" style="background:var(--rd)" onclick="cxDo(${o.id},${c?1:0})">${t("cok")}</button></div>`}
+async function cxDo(id,c){const x=V("cxt").trim();
+ if(cxr<0)return($("#cxe").textContent=t("e8"));if(cxr==4&&!x)return($("#cxe").textContent=t("r4p"));
+ try{await api("cancel",{id,r:cxr,x})}catch(e){return($("#cxe").textContent=ec(e))}
+ cxo=null;cxr=-1;toast("✕ "+t("cn"));await refresh()}
+const slider=o=>`<div class="sw" data-id="${o.id}"><div class="fl"></div><b class="hd x">✕</b><span>${t("cnl")} ›</span><span>‹ ${t("s9")}</span><b class="hd ok">✓</b><div class="fin"></div></div>`;
+function swInit(){document.querySelectorAll(".sw").forEach(el=>{
+ const id=+el.dataset.id,fl=el.querySelector(".fl"),fn=el.querySelector(".fin");
+ el.querySelectorAll(".hd").forEach(h=>{
+  const g=h.classList.contains("ok");let sx=0,mx=0,on=false;
+  h.onpointerdown=e=>{on=true;sx=e.clientX;mx=el.clientWidth-h.offsetWidth-8;h.setPointerCapture(e.pointerId);el.classList.add("drag",g?"g":"r");h.classList.add("on")};
+  h.onpointermove=e=>{if(!on)return;const d=Math.max(0,Math.min(mx,g?sx-e.clientX:e.clientX-sx));h.style.transform=`translateX(${g?-d:d}px)`;fl.style.width=(d+26)+"px"};
+  const end=e=>{if(!on)return;on=false;const d=g?sx-e.clientX:e.clientX-sx;
+   if(d>mx*.75){h.style.transform=`translateX(${g?-mx:mx}px)`;fn.textContent=(g?"✓ "+t("s9"):"✕ "+t("cn"));fl.style.width="100%";el.classList.add("dn");try{navigator.vibrate(30)}catch(_){}
+    setTimeout(()=>{if(g)act("save",{id,st:9});else{cxo=id;cxr=-1;go()}},650)}
+   else{h.style.transform="";fl.style.width="0";el.classList.remove("drag","g","r");h.classList.remove("on")}};
+  h.onpointerup=end;h.onpointercancel=end})})}
+function vCus(){
+ const my=D.o.filter(o=>o.ph==me.ph).slice().reverse(),u=D.u.find(u=>u.ph==me.ph)||{};
+ let h=`<div class="tabs"><button class="${tab=="list"?"on":""}" onclick="tab='list';go()">${t("tmy",my.length)}</button><button class="${tab=="new"?"on":""}" onclick="tab='new';go()">${t("tnew")}</button></div>`;
+ if(tab=="new")return h+`<div class="card"><h2>${t("nt")}</h2><div class="mu">${t("nh")}</div>
+ <label class="f">${t("fp")}</label><input type="file" accept="image/*" onchange="pick(this.files[0])"><div id="pv">${img?`<img class="th" style="margin-top:8px" src="${img}" alt="">`:""}</div>
+ <label class="f">${t("fl")}</label><input id="lk" placeholder="https://">
+ <div class="g2"><div><label class="f">${t("fy")}</label><input id="yu" type="number" inputmode="decimal" min="0" placeholder="30" oninput="ops()"></div><div><label class="f">${t("fq")}</label><input id="qt" type="number" min="1" value="1" oninput="ops()"></div></div>
+ <label class="f">${t("fc")}</label><input id="op"><label class="f">${t("fn")}</label><textarea id="ns" rows="2"></textarea>
+ <label class="f">${t("fpay")}</label><div id="ops"></div><div class="err" id="er"></div><button class="btn w y" onclick="newOrder()">${t("send")}</button></div>`;
+ return h+(my.length?my.map(o=>`<div class="card">${oc(o,0)}${o.st==8&&!o.cx?(cxo==o.id?cxp(o,1):`<button class="btn g w" style="color:var(--rd)" onclick="cxo=${o.id};cxr=-1;go()">✕ ${t("cnb")}</button>`):""}</div>`).join(""):`<div class="card"><h2>${t("hi",E(u.nm))}</h2><div class="mu">${t("empty")}</div></div>`)}
+function ops(){
+ const y=(+V("yu")||0)*(+V("qt")||1);
+ $("#ops").innerHTML=[0,1,2].map(i=>{const r=D.rt[i],p=y*r;return `<label class="op ${pl==i?"on":""}"><input type="radio" name="pl" ${pl==i?"checked":""} onchange="pl=${i};ops()"><span class="oh"><b>${t("p"+i)}</b><i>${t("rate",r)}</i></span><span class="big">${y?M(p):"—"}</span><span class="mu">${y?(PC[i]?t("ppre",M(p*PC[i]/100)):t("pno")):t("phint")}</span></label>`}).join("")+`<label class="f">${t("pmL")}</label>`+[0,1].map(i=>`<label class="op ${pm==i?"on":""}"><input type="radio" name="pm" ${pm==i?"checked":""} onchange="pm=${i};ops()"><span class="oh"><b>${i?"💳":"💵"} ${t("pm"+i)}</b></span></label>`).join("")}
+function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,480/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",.7);$("#pv").innerHTML=`<img class="th" style="margin-top:8px" src="${img}" alt="">`};i.src=r.result};r.readAsDataURL(f)}
+async function newOrder(){const y=+V("yu"),q=+V("qt")||1;
+ if(!img&&!V("lk").trim())return bad(t("e6"));if(!(y>0))return bad(t("e7"));
+ try{await api("order",{img,lk:V("lk").trim(),qty:q,op:V("op").trim(),ns:V("ns").trim(),yu:y,pl,pm})}catch(e){return bad(ec(e))}
+ img="";pl=0;pm=0;tab="list";await refresh()}
+function vAdm(){
+ const nw=D.o.filter(o=>o.st==0),L=D.o.filter(o=>o.st>0&&(flt<1||o.st==flt)).slice().reverse();
+ return `<div class="stats"><div class="card"><b>${D.o.length}</b><span class="mu">${t("sT")}</span></div><div class="card"><b>${D.o.filter(o=>o.st>0&&o.st<9&&!o.cx).length}</b><span class="mu">${t("sW")}</span></div><div class="card"><b>${nw.length}</b><span class="mu">${t("sN")}</span></div></div>`
+ +(nw.length?`<div class="sec">${t("hn")} <em>${nw.length}</em></div>`+nw.slice().reverse().map(o=>`<div class="card">${oc(o,1)}${ed(o)}<button class="btn w y" onclick="acc(${o.id})">${t("acc")}</button></div>`).join(""):"")
+ +`<div class="sec">${t("ha")}</div><div class="card"><select onchange="flt=+this.value;sel.clear();go()"><option value="-1">${t("all")}</option>${[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}" ${flt==i?"selected":""}>${i}. ${t("s"+i)} (${D.o.filter(o=>o.st==i).length})</option>`).join("")}</select></div>`
+ +(L.length?L.map(ac).join(""):`<div class="card mu">${t("none")}</div>`)
+ +`<div class="sec">${t("rts")}</div><div class="card"><div class="g2">${[0,1,2].map(i=>`<div><label class="f">${t("p"+i)}</label><input id="rt${i}" type="number" step="0.01" value="${D.rt[i]}"></div>`).join("")}</div><button class="btn w" onclick="act('rates',{rt:[0,1,2].map(i=>+V('rt'+i)||D.rt[i])});toast(t('sd'))">${t("rsv")}</button><div class="mu" style="margin-top:8px">${t("rnt")}</div></div>`
+ +(sel.size?`<div class="bar"><b>${sel.size}</b><select id="bs">${[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}">${i}. ${t("s"+i)}</option>`).join("")}</select><button class="btn y s" onclick="bulk()">${t("chg")}</button></div>`:"")}
+function ac(o){
+ let nx;
+ if(o.cx)nx="";else if(cxo==o.id)nx=cxp(o,0);else if(o.st==8)nx=slider(o);
+ else if(o.st<8)nx=`<button class="btn w y" onclick="nxt(${o.id})">${t("nxt",o.st+1,t("s"+(o.st+1)))}</button>`;else nx=`<div class="pl ok">${t("done")}</div>`;
+ const qc=!o.cx&&o.st>=4&&o.st<9&&o.cargo==null?`<div class="pl">${t("cm")}</div><div class="row" style="margin-top:8px"><input id="qc${o.id}" type="number" inputmode="decimal" placeholder="${t("cp")}"><button class="btn s" onclick="setCargo(${o.id})">${t("sendS")}</button></div>`:"";
+ return `<div class="card"><label class="sl"><input class="chk" type="checkbox" ${sel.has(o.id)?"checked":""} onchange="tg(${o.id})"> ${t("sel")}</label>${oc(o,1)}${qc}${nx}${opn==o.id?`<div class="ed${fresh?" in":""}" id="ed${o.id}">${ed(o)}<button class="btn w" onclick="saveO(${o.id})">${t("sv")}</button></div>`:`<button class="btn g w" onclick="opn=${o.id};fresh=1;go()">${t("set")}</button>`}</div>`}
+function ed(o){
+ const q=(o.lk&&/^https?:\/\//.test(o.lk))?`<div style="margin-top:10px"><a href="${E(o.lk)}" target="_blank" rel="noopener">${t("lnk")}</a></div>`:o.lk?`<div class="mu">${E(o.lk)}</div>`:"";
+ return q+(o.ns?`<div class="mu">${t("nte",E(o.ns))}</div>`:"")+`<div class="g2"><div><label class="f">${t("fpre")}</label><input id="pe${o.id}" type="number" value="${o.pre||0}"></div><div><label class="f">${t("fcg")}</label><input id="cg${o.id}" type="number" ${o.st<4?"disabled":""} value="${o.cargo==null?"":o.cargo}"></div></div>
+ ${o.st>0?`<label class="f">${t("fst")}</label><select id="st${o.id}">${[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}" ${o.st==i?"selected":""}>${i}. ${t("s"+i)}</option>`).join("")}</select>`:""}
+ <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input class="chk" id="pd${o.id}" type="checkbox" ${o.paid?"checked":""}> ${t("fpd")}</label>`}
+function acc(id){return act("accept",{id,pre:V("pe"+id),paid:$("#pd"+id).checked})}
+function tg(id){sel.has(id)?sel.delete(id):sel.add(id);go()}
+async function nxt(id){if(opn==id)await act("save",{id,pre:V("pe"+id),cargo:V("cg"+id),paid:$("#pd"+id).checked},1);await act("step",{id})}
+function setCargo(id){const v=V("qc"+id);if(v===""||+v<0)return;act("save",{id,cargo:v})}
+function shut(id){const e=$("#ed"+id);toast(t("sd"));if(!e){opn=null;return refresh()}e.classList.add("cl");setTimeout(()=>{opn=null;refresh()},330)}
+async function saveO(id){await act("save",{id,pre:V("pe"+id),cargo:V("cg"+id),paid:$("#pd"+id).checked,st:+V("st"+id)},1);shut(id)}
+function bulk(){const ids=[...sel],st=+V("bs");sel.clear();act("bulk",{ids,st})}
+document.documentElement.lang=LG[li];go();refresh();setInterval(poll,20000);
+</script></body></html>

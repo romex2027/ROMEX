@@ -7,9 +7,9 @@ Bu paket hakyky saýt üçin: ähli müşderiler öz telefonlaryndan girip, sarg
 | Faýl | Näme edýär |
 |---|---|
 | `server.js` | Serwer: giriş, sargytlar, statuslar, töleg hasaplary, bildirişler |
-| `public/index.html` | Müşderi we admin sahypasy (TM, RU, EN, TR dilleri) |
-| `public/sw.js`, `manifest.json`, `icon-*.png` | Telefon bildirişi we «programma ýaly goşmak» üçin |
-| `.env.example` | Sazlamalar nusgasy |
+| `index.html` | Müşderi we admin sahypasy (TM, RU, EN, TR dilleri) |
+| `sw.js`, `manifest.json`, `icon-*.png` | Telefon bildirişi we «programma ýaly goşmak» üçin |
+| `env-example.txt` | Sazlamalar nusgasy (`.env` diýip göçüriň) |
 | `data/romex.db` | Maglumat bazasy (serwer birinji gezek işleýände döreýär) |
 
 ## 2. Kompýuterde synag etmek
@@ -19,7 +19,7 @@ Node.js 20 ýa-da ondan täzesi gerek (nodejs.org).
 ```
 cd romex
 npm install
-cp .env.example .env
+cp env-example.txt .env
 ```
 
 `.env` faýlyny açyp **ADMIN_PASSWORD** ýazyň (azyndan 8 belgi), **COOKIE_SECURE=0** goýuň. Soň:
@@ -44,7 +44,7 @@ Brauzerde http://localhost:3000 açyň. «Admin» bölüminde `.env`-däki parol
    ssh user@SERVER_IP
    cd /opt/romex && npm install --omit=dev
    ```
-4. **Sazlamalar**: `cp .env.example .env`, soň `nano .env`. `ADMIN_PASSWORD` ýazyň we **COOKIE_SECURE=1** goýuň. Soň `chmod 600 .env`.
+4. **Sazlamalar**: `cp env-example.txt .env`, soň `nano .env`. `ADMIN_PASSWORD` ýazyň we **COOKIE_SECURE=1** goýuň. Soň `chmod 600 .env`.
 5. **Hemişe işlemegi** (pm2):
    ```
    sudo npm i -g pm2

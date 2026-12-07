@@ -83,7 +83,9 @@ app.use((req, res, next) => {
   if (tok) { const s = db.prepare("SELECT * FROM sess WHERE tok=?").get(tok); if (s && Date.now() - s.t < 30 * 864e5) req.s = s; }
   next();
 });
-app.use(express.static(path.join(__dirname, "public")));
+// Diňe şu faýllar sahypa hökmünde berilýär (server.js we beýleki gizlin faýllar berilmeýär)
+for (const f of ["index.html", "sw.js", "manifest.json", "icon-192.png", "icon-512.png", "icon.svg"])
+  app.get(f === "index.html" ? ["/", "/index.html"] : "/" + f, (req, res) => res.sendFile(path.join(__dirname, f)));
 
 app.get("/api/config", (req, res) => res.json({ vapid: VAPID ? process.env.VAPID_PUBLIC : null }));
 
