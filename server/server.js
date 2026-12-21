@@ -1,0 +1,238 @@
+"use strict";
+// ROMEX serweri. Daşarky bukja (npm) gerek däl: diňe Node.js 20+.
+// Işletmek: node server.js   (sazlamalar aşakda, gurşaw üýtgeýänleri bilen)
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const core = require("./core");
+
+const ROOT = __dirname;
+const PORT = +process.env.PORT || 8080;
+const HOST = process.env.HOST || "127.0.0.1"; // nginx yzynda işleýär; göni açmak üçin 0.0.0.0
+const DATA = path.resolve(process.env.ROMEX_DATA || path.join(ROOT, "data"));
+const PUB = path.join(ROOT, "public");
+const SECURE = process.env.ROMEX_SECURE === "1"; // HTTPS bolanda 1: cookie diňe HTTPS arkaly gider
+const TRUST_PROXY = process.env.TRUST_PROXY === "1"; // nginx yzynda bolsa 1 (hakyky IP üçin)
+const MAX_BODY = 16 * 1024 * 1024;
+const ADMIN_TTL = 24 * 3600e3, USER_TTL = 180 * 24 * 3600e3;
+
+const DB = path.join(DATA, "db.json"), UP = path.join(DATA, "u"), BK = path.join(DATA, "backup"), ADM = path.join(DATA, "admin.json");
+for (const d of [DATA, UP, BK]) fs.mkdirSync(d, { recursive: true });
+
+// ---------- ýatda saklamak ----------
+let SS = {}; // sessiýalar: tokeniň sha256 → {role, ph, t, la}
+let lastGood = "{}";
+function load() {
+  let j = { data: {}, ss: {} };
+  if (fs.existsSync(DB)) j = JSON.parse(fs.readFileSync(DB, "utf8"));
+  core.setState(j.data || {});
+  SS = j.ss || {};
+  externalize(core.getState());
+  save(true);
+}
+function save(force) {
+  const st = core.getState();
+  const txt = JSON.stringify({ v: 1, saved: Date.now(), data: st, ss: SS });
+  if (!force && txt === lastGood) return;
+  const tmp = DB + ".tmp";
+  const fd = fs.openSync(tmp, "w");
+  fs.writeSync(fd, txt);
+  fs.fsyncSync(fd);
+  fs.closeSync(fd);
+  fs.renameSync(tmp, DB);
+  lastGood = txt;
+}
+function rollback() { // ýalňyşlykda ýarym üýtgedilen maglumaty yzyna gaýtar
+  const j = JSON.parse(lastGood);
+  core.setState(j.data || {});
+  SS = j.ss || {};
+  core.takeDirty();
+}
+function backup() {
+  try {
+    if (!fs.existsSync(DB)) return;
+    const d = new Date().toISOString().slice(0, 10);
+    const f = path.join(BK, "db-" + d + ".json");
+    if (!fs.existsSync(f)) fs.copyFileSync(DB, f);
+    const L = fs.readdirSync(BK).filter(x => /^db-\d{4}-\d\d-\d\d\.json$/.test(x)).sort();
+    while (L.length > 30) fs.unlinkSync(path.join(BK, L.shift()));
+  } catch (e) { console.error("backup", e); }
+}
+
+// ---------- suratlar: data:image → data/u/<hash>.<ext> ----------
+const EXT = { jpeg: "jpg", png: "png", webp: "webp", gif: "gif" };
+function externalize(o) {
+  if (!o || typeof o !== "object") return;
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    if (typeof v === "string") {
+      if (v.length > 64 && v.startsWith("data:image/")) {
+        const m = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/.exec(v);
+        if (!m) { o[k] = ""; continue; }
+        const buf = Buffer.from(m[2], "base64");
+        const name = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 32) + "." + EXT[m[1]];
+        const f = path.join(UP, name);
+        if (!fs.existsSync(f)) fs.writeFileSync(f, buf);
+        o[k] = "/u/" + name;
+      }
+    } else if (v && typeof v === "object") externalize(v);
+  }
+}
+
+// ---------- admin paroly ----------
+function adminOk(pw) {
+  let h = process.env.ROMEX_ADMIN_HASH || "";
+  if (!h && fs.existsSync(ADM)) { try { h = JSON.parse(fs.readFileSync(ADM, "utf8")).h || ""; } catch (e) {} }
+  if (!h) return false;
+  return core.verifyHash(h, pw);
+}
+
+// ---------- sessiýalar ----------
+const tokH = t => crypto.createHash("sha256").update(t).digest("hex");
+function getCookie(req, name) {
+  const c = req.headers.cookie || "";
+  for (const p of c.split(";")) { const i = p.indexOf("="); if (i > 0 && p.slice(0, i).trim() === name) return p.slice(i + 1).trim(); }
+  return null;
+}
+function cookieStr(v, maxAge) {
+  return "rs=" + v + "; Path=/; HttpOnly; SameSite=Lax" + (SECURE ? "; Secure" : "") + "; Max-Age=" + maxAge;
+}
+function sessOf(req) {
+  const t = getCookie(req, "rs");
+  if (!t || !/^[a-f0-9]{64}$/.test(t)) return null;
+  const h = tokH(t), s = SS[h];
+  if (!s) return null;
+  const ttl = s.role === "a" ? ADMIN_TTL : USER_TTL;
+  if (Date.now() - (s.role === "a" ? s.t : (s.la || s.t)) > ttl) { delete SS[h]; return null; }
+  if (s.role === "c" && !core.getState().u.some(u => u.ph === s.ph)) { delete SS[h]; return null; }
+  return { h, s };
+}
+function cleanSessions() {
+  const now = Date.now();
+  for (const [h, s] of Object.entries(SS)) if (now - (s.role === "a" ? s.t : (s.la || s.t)) > (s.role === "a" ? ADMIN_TTL : USER_TTL)) delete SS[h];
+}
+
+// ---------- synanyşyk çägi (parol saýlamaga garşy) ----------
+const RL = new Map();
+const LIMITED = { login: [10, 15], admin: [5, 15], register: [5, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15] };
+function limited(ip, p) {
+  const L = LIMITED[p]; if (!L) return false;
+  const k = p + "|" + ip, now = Date.now(), win = L[1] * 60e3;
+  let r = RL.get(k);
+  if (!r || now > r.r) { r = { c: 0, r: now + win }; RL.set(k, r); }
+  r.c++;
+  return r.c > L[0];
+}
+setInterval(() => { const n = Date.now(); for (const [k, r] of RL) if (n > r.r) RL.delete(k); }, 10 * 60e3).unref();
+
+// ---------- HTTP ----------
+const SEC_H = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Permissions-Policy": "geolocation=(), microphone=()"
+};
+function send(res, code, body, h) {
+  res.writeHead(code, Object.assign({}, SEC_H, h || {}));
+  res.end(body);
+}
+function json(res, code, obj, h) {
+  send(res, code, JSON.stringify(obj), Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, h || {}));
+}
+const ipOf = req => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?";
+
+function readBody(req) {
+  return new Promise((ok, no) => {
+    const ch = []; let n = 0;
+    req.on("data", c => { n += c.length; if (n > MAX_BODY) { no(Object.assign(new Error("big"), { code: "e13", http: 413 })); req.destroy(); } else ch.push(c); });
+    req.on("end", () => ok(Buffer.concat(ch).toString("utf8")));
+    req.on("error", no);
+  });
+}
+
+async function onApi(req, res, p) {
+  if (req.method !== "POST") return json(res, 405, { err: "e10" });
+  // CSRF goragy: diňe öz sahypamyz bu başlygy goýup bilýär
+  if (req.headers["x-r"] !== "1") return json(res, 403, { err: "e10" });
+  if (!/^[a-z0-9]{2,12}$/i.test(p)) return json(res, 404, { err: "e10" });
+  const ip = ipOf(req);
+  if (limited(ip, p)) return json(res, 429, { err: "eRl" });
+  let b = {};
+  try { const raw = await readBody(req); b = raw ? JSON.parse(raw) : {}; }
+  catch (e) { return json(res, e.http || 400, { err: e.code || "e10" }); }
+
+  const cur = sessOf(req);
+  let setC = null;
+  const ctx = {
+    s: cur ? { role: cur.s.role, ph: cur.s.ph } : null,
+    adminOk,
+    login(o) {
+      if (cur) delete SS[cur.h];
+      const t = crypto.randomBytes(32).toString("hex");
+      SS[tokH(t)] = { role: o.role, ph: o.ph || null, t: Date.now(), la: Date.now() };
+      setC = cookieStr(t, Math.floor((o.role === "a" ? ADMIN_TTL : USER_TTL) / 1000));
+      core.markDirty();
+    },
+    logout() { if (cur) delete SS[cur.h]; setC = cookieStr("", 0); core.markDirty(); },
+    logoutAll(ph) { for (const [h, s] of Object.entries(SS)) if (s.ph === ph) delete SS[h]; if (cur && cur.s.ph === ph) setC = cookieStr("", 0); core.markDirty(); },
+    logoutOthers(ph) { for (const [h, s] of Object.entries(SS)) if (s.ph === ph && (!cur || h !== cur.h)) delete SS[h]; core.markDirty(); }
+  };
+  if (cur && cur.s.role === "c" && Date.now() - (cur.s.la || 0) > 3600e3) { cur.s.la = Date.now(); core.markDirty(); }
+
+  let out;
+  try {
+    out = core.handle(p, b, ctx);
+    if (core.takeDirty()) { externalize(core.getState()); save(); }
+  } catch (e) {
+    rollback();
+    if (e && e.code) return json(res, 400, { err: e.code }, setC ? { "Set-Cookie": setC } : null);
+    console.error(new Date().toISOString(), "api", p, e);
+    return json(res, 500, { err: "e10" });
+  }
+  json(res, 200, out === undefined ? { ok: 1 } : out, setC ? { "Set-Cookie": setC } : null);
+}
+
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+function onStatic(req, res, url) {
+  if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "");
+  let f;
+  if (url.startsWith("/u/")) {
+    const n = url.slice(3);
+    if (!/^[a-f0-9]{16,64}\.(jpg|png|webp|gif)$/.test(n)) return send(res, 404, "");
+    f = path.join(UP, n);
+  } else {
+    const rel = url === "/" ? "index.html" : decodeURIComponent(url.slice(1));
+    f = path.resolve(PUB, rel);
+    if (!f.startsWith(PUB + path.sep)) return send(res, 404, "");
+  }
+  fs.stat(f, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, "Tapylmady", { "Content-Type": "text/plain; charset=utf-8" });
+    const ext = path.extname(f).toLowerCase();
+    res.writeHead(200, Object.assign({}, SEC_H, {
+      "Content-Type": MIME[ext] || "application/octet-stream",
+      "Content-Length": st.size,
+      "Cache-Control": url.startsWith("/u/") ? "public, max-age=31536000, immutable" : "no-cache"
+    }));
+    if (req.method === "HEAD") return res.end();
+    fs.createReadStream(f).pipe(res);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const url = (req.url || "/").split("?")[0];
+  if (url === "/health") return json(res, 200, { ok: 1 });
+  if (url.startsWith("/api/")) return onApi(req, res, url.slice(5)).catch(e => { console.error(e); try { json(res, 500, { err: "e10" }); } catch (_) {} });
+  onStatic(req, res, url);
+});
+server.requestTimeout = 120e3;
+
+load();
+backup();
+setInterval(() => { cleanSessions(); backup(); try { save(); } catch (e) { console.error(e); } }, 3600e3).unref();
+const stop = () => { try { save(); } catch (e) {} process.exit(0); };
+process.on("SIGTERM", stop); process.on("SIGINT", stop);
+server.listen(PORT, HOST, () => {
+  console.log("ROMEX serweri işleýär: http://" + HOST + ":" + PORT + "  maglumat: " + DATA);
+  if (!process.env.ROMEX_ADMIN_HASH && !fs.existsSync(ADM)) console.warn("ÜNS: admin paroly goýulmady. Goýmak üçin: node tools/set-admin.js");
+});
