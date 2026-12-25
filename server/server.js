@@ -5,6 +5,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const zlib = require("zlib");
 const core = require("./core");
 
 const ROOT = __dirname;
@@ -115,7 +116,7 @@ function cleanSessions() {
 
 // ---------- synanyşyk çägi (parol saýlamaga garşy) ----------
 const RL = new Map();
-const LIMITED = { login: [10, 15], admin: [5, 15], register: [5, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15] };
+const LIMITED = { login: [10, 15], admin: [5, 15], register: [5, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15] };
 function limited(ip, p) {
   const L = LIMITED[p]; if (!L) return false;
   const k = p + "|" + ip, now = Date.now(), win = L[1] * 60e3;
@@ -138,7 +139,9 @@ function send(res, code, body, h) {
   res.end(body);
 }
 function json(res, code, obj, h) {
-  send(res, code, JSON.stringify(obj), Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, h || {}));
+  const txt = JSON.stringify(obj), H = Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, h || {});
+  if (txt.length < 1400 || !/\bgzip\b/.test(res.ae || "")) return send(res, code, txt, H);
+  zlib.gzip(txt, { level: 5 }, (e, z) => e ? send(res, code, txt, H) : send(res, code, z, Object.assign(H, { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" })));
 }
 const ipOf = req => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?";
 
@@ -194,6 +197,27 @@ async function onApi(req, res, p) {
 }
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+// Sahypa faýllary: gysylan görnüşi ýatda saklanýar; ETag üýtgemese telefon özündäki nusgany ulanýar (304)
+const TXT = new Set([".html", ".js", ".css", ".svg", ".json", ".webmanifest"]);
+const FC = new Map();
+function fileOf(f, st) {
+  const v = st.mtimeMs + "-" + st.size, c = FC.get(f);
+  if (c && c.v === v) return c.p;
+  const p = fs.promises.readFile(f).then(async raw => {
+    const o = { raw, tag: 'W/"' + crypto.createHash("sha256").update(raw).digest("hex").slice(0, 24) + '"' };
+    if (TXT.has(path.extname(f).toLowerCase()) && raw.length > 1000) {
+      const z = (fn, op) => new Promise((ok, no) => fn(raw, op, (e, b) => e ? no(e) : ok(b)));
+      [o.br, o.gz] = await Promise.all([
+        z(zlib.brotliCompress, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }),
+        z(zlib.gzip, { level: 9 })
+      ]);
+    }
+    return o;
+  });
+  p.catch(() => FC.delete(f));
+  FC.set(f, { v, p });
+  return p;
+}
 function onStatic(req, res, url) {
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "");
   let f;
@@ -209,10 +233,19 @@ function onStatic(req, res, url) {
   fs.stat(f, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, "Tapylmady", { "Content-Type": "text/plain; charset=utf-8" });
     const ext = path.extname(f).toLowerCase();
+    if (!url.startsWith("/u/")) return fileOf(f, st).then(o => {
+      const H = { "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": "no-cache", "ETag": o.tag, "Vary": "Accept-Encoding" };
+      if (String(req.headers["if-none-match"] || "").split(",").some(x => x.trim().replace(/^W\//, "") === o.tag.slice(2))) return send(res, 304, undefined, H);
+      const ae = res.ae, enc = o.br && /\bbr\b/.test(ae) ? "br" : o.gz && /\bgzip\b/.test(ae) ? "gzip" : "";
+      const body = enc === "br" ? o.br : enc ? o.gz : o.raw;
+      if (enc) H["Content-Encoding"] = enc;
+      H["Content-Length"] = body.length;
+      send(res, 200, req.method === "HEAD" ? undefined : body, H);
+    }).catch(e => { console.error(e); if (!res.headersSent) send(res, 500, ""); });
     res.writeHead(200, Object.assign({}, SEC_H, {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Content-Length": st.size,
-      "Cache-Control": url.startsWith("/u/") ? "public, max-age=31536000, immutable" : "no-cache"
+      "Cache-Control": "public, max-age=31536000, immutable"
     }));
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(f).pipe(res);
@@ -221,6 +254,7 @@ function onStatic(req, res, url) {
 
 const server = http.createServer((req, res) => {
   const url = (req.url || "/").split("?")[0];
+  res.ae = String(req.headers["accept-encoding"] || "");
   if (url === "/health") return json(res, 200, { ok: 1 });
   if (url.startsWith("/api/")) return onApi(req, res, url.slice(5)).catch(e => { console.error(e); try { json(res, 500, { err: "e10" }); } catch (_) {} });
   onStatic(req, res, url);
@@ -232,6 +266,7 @@ backup();
 setInterval(() => { cleanSessions(); backup(); try { save(); } catch (e) { console.error(e); } }, 3600e3).unref();
 const stop = () => { try { save(); } catch (e) {} process.exit(0); };
 process.on("SIGTERM", stop); process.on("SIGINT", stop);
+{ const f = path.join(PUB, "index.html"); fs.stat(f, (e, st) => { if (!e) fileOf(f, st).catch(() => {}); }); } // öňünden gysyp goý
 server.listen(PORT, HOST, () => {
   console.log("ROMEX serweri işleýär: http://" + HOST + ":" + PORT + "  maglumat: " + DATA);
   if (!process.env.ROMEX_ADMIN_HASH && !fs.existsSync(ADM)) console.warn("ÜNS: admin paroly goýulmady. Goýmak üçin: node tools/set-admin.js");

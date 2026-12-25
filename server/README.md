@@ -10,6 +10,8 @@ Saýtyň hakyky serweri. Ähli maglumat (ulanyjylar, sargytlar, harytlar, çat, 
 - Parol saýlamaga garşy çäk: admin üçin 15 minutda 5 synanyşyk, giriş üçin 10.
 - Suratlar maglumat bazasyna ýazylmaýar. Olar `data/u/` bukjasyna aýry faýl bolup düşýär, şonuň üçin saýt ýeňil açylýar.
 - Her üýtgetmeden soň maglumat diske ygtybarly ýazylýar (ýarym ýazylan faýl galmaýar).
+- Sahypa gysylyp iberilýär (brotli/gzip). ETag arkaly telefon özündäki nusgany ulanýar: üýtgemedik bolsa serwer 304 jogap berýär, üýtgän bolsa täzesini iberýär.
+- Müşderide çykan ýalňyşlyklar `errlog` arkaly ýazylýar we admin panelde görünýär (Kurslar → Ýalňyşlyklar). Şahsy maglumat aýrylýar, iň köp 60 görnüş saklanýar.
 - Her gün `data/backup/` bukjasyna ätiýaçlyk nusgasy alynýar. Soňky 30 gün saklanýar.
 
 ## Kompýuterde synap görmek

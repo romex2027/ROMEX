@@ -31,6 +31,10 @@ const m = s.indexOf("shpN:[");
 if (m < 0) throw new Error("shpN açary tapylmady");
 if (!s.includes("eNet:[")) s = s.slice(0, m) + KEYS + s.slice(m);
 
+if (!s.includes('/*ERRURL*/""')) throw new Error("Ýalňyşlyk ýazgysy tapylmady");
+s = s.replace('/*ERRURL*/""', '"/api/errlog"');
+
+if (!s.includes("function vAdm(") || !s.includes("async function refresh(")) throw new Error("Sahypa doly däl: api bölegi ýalňyş kesildi");
 if (/romex2026/.test(s)) throw new Error("Admin paroly sahypada galypdyr");
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, s);
