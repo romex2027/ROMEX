@@ -7,6 +7,7 @@ const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
 const core = require("./core");
+const sms = require("./sms");
 
 const ROOT = __dirname;
 const PORT = +process.env.PORT || 8080;
@@ -114,9 +115,14 @@ function cleanSessions() {
   for (const [h, s] of Object.entries(SS)) if (now - (s.role === "a" ? s.t : (s.la || s.t)) > (s.role === "a" ? ADMIN_TTL : USER_TTL)) delete SS[h];
 }
 
+// ---------- SMS kody (sms.json bar bolsa) ----------
+const SMSP = new Set(["otpsend", "otpre", "rpsend", "rpchk", "rpset"]);
+const SMSC = sms.readConf(DATA), OTP = SMSC && sms.create(SMSC);
+
 // ---------- synanyşyk çägi (parol saýlamaga garşy) ----------
 const RL = new Map();
-const LIMITED = { login: [10, 15], admin: [5, 15], register: [5, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15] };
+const LIMITED = { login: [10, 15], admin: [5, 15], register: [5, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60] };
+if (OTP) LIMITED.register = [40, 60]; // ýalňyş ýazylan kodlar hem şu ýere düşýär, hasap açmagy SMS çäkleri goraýar
 function limited(ip, p) {
   const L = LIMITED[p]; if (!L) return false;
   const k = p + "|" + ip, now = Date.now(), win = L[1] * 60e3;
@@ -170,6 +176,7 @@ async function onApi(req, res, p) {
   const ctx = {
     s: cur ? { role: cur.s.role, ph: cur.s.ph } : null,
     adminOk,
+    otpOn: !!OTP,
     login(o) {
       if (cur) delete SS[cur.h];
       const t = crypto.randomBytes(32).toString("hex");
@@ -185,10 +192,28 @@ async function onApi(req, res, p) {
 
   let out;
   try {
+    if (SMSP.has(p) || (p === "register" && OTP)) {
+      const no = c => { throw Object.assign(new Error(c), { code: c }); };
+      if (!OTP) no("eO4");
+      if (p === "otpsend") {
+        const d = core.handle("register", Object.assign({}, b, { dry: 1 }), ctx); // ilki hemme zady barla, SMS-i soň iber
+        return json(res, 200, await OTP.start("r", d.ph, b.lg, { b: { ph: b.ph, nm: b.nm, em: b.em, ms: b.ms, pv: b.pv, gd: b.gd, pw: "****" }, pwh: core.hashPw(String(b.pw)) }));
+      }
+      if (p === "otpre") return json(res, 200, await OTP.again(b.tk, b.lg));
+      if (p === "rpsend") {
+        const n = sms.digits(b.ph), u = n && core.getState().u.find(u => sms.digits(u.ph) === n);
+        if (!u) no("eO7");
+        return json(res, 200, await OTP.start("p", u.ph, b.lg));
+      }
+      if (p === "rpchk") { OTP.check("p", b.tk, b.otc); return json(res, 200, { ok: 1 }); }
+      if (p === "rpset") { ctx.rpPh = OTP.verified(b.tk).ph; b = { pw: b.pw, tk: b.tk }; }
+      if (p === "register") { const t = OTP.check("r", b.tk, b.otc); b = t.data.b; ctx.pwh = t.data.pwh; }
+    }
     out = core.handle(p, b, ctx);
+    if (p === "rpset") OTP.done(b.tk);
     if (core.takeDirty()) { externalize(core.getState()); save(); }
   } catch (e) {
-    rollback();
+    if (!/^(otpsend|otpre|rpsend|rpchk)$/.test(p)) rollback(); // bular maglumaty üýtgetmeýär
     if (e && e.code) return json(res, 400, { err: e.code }, setC ? { "Set-Cookie": setC } : null);
     console.error(new Date().toISOString(), "api", p, e);
     return json(res, 500, { err: "e10" });
@@ -269,5 +294,6 @@ process.on("SIGTERM", stop); process.on("SIGINT", stop);
 { const f = path.join(PUB, "index.html"); fs.stat(f, (e, st) => { if (!e) fileOf(f, st).catch(() => {}); }); } // öňünden gysyp goý
 server.listen(PORT, HOST, () => {
   console.log("ROMEX serweri işleýär: http://" + HOST + ":" + PORT + "  maglumat: " + DATA);
+  console.log("SMS kody: " + (!OTP ? "öçük (sms.json ýok)" : SMSC.test ? "synag, kod şu ýere ýazylýar" : "ýanyk"));
   if (!process.env.ROMEX_ADMIN_HASH && !fs.existsSync(ADM)) console.warn("ÜNS: admin paroly goýulmady. Goýmak üçin: node tools/set-admin.js");
 });

@@ -32,11 +32,30 @@ Dizaýn üýtgedilende `src/app.html` täzelenýär. Soňra `node tools/build-cl
 6. `deploy/nginx.conf` faýlyny goýuň (domeni üýtgediň). HTTPS üçin: `sudo certbot --nginx -d DOMEN`
 7. Barlag: `curl https://DOMEN/health` → `{"ok":1}`
 
+## SMS kody (registrasiýa we parol dikeltmek)
+Häzir öçük. Ýakmak üçin `ROMEX_DATA` bukjasynda `sms.json` faýlyny döretmeli (diňe `romex` ulanyjysy okap bilsin: `chmod 600`) we serweri täzeden açmaly. Açary hiç haçan GitHub-a goýmaň. Mysal:
+
+    {
+      "url": "https://api.HYZMAT.com/send",
+      "headers": {"Authorization": "Bearer AÇAR"},
+      "json": {"to": "{to}", "text": "{text}"},
+      "prefix": ["993"],
+      "perDay": 200,
+      "backup": {"url": "https://ikinji-hyzmat.com/send", "form": {"phone": "{num}", "msg": "{text}"}}
+    }
+
+- `{to}` = +993..., `{num}` = 993..., `{text}` = hat. JSON ýerine `"form": {...}` hem bolýar. Hyzmat ýalňyşlykda-da HTTP 200 berýän bolsa `"okText"` goýuň.
+- `prefix`: haýsy ýurtlara SMS gidýär. Beýleki belgiler registrasiýadan geçip bilmeýär; öň hasaby bar bolsa parol dikeltmek admine haýyş bolup gidýär. `perDay`: günde iň köp SMS (puly goramak üçin).
+- `{"test": true}`: SMS gitmeýär, kod serweriň ýazgysyna çykýar. Hakyky saýtda ulanmaň.
+- Synag: `node tools/test-sms.js +993XXXXXXXX`
+- `backup` hökman däl. Bar bolsa 2-nji SMS şol hyzmatdan gidýär, biri işlemese beýlekisi synanyşylýar.
+- Düzgün: 6 san, 30 minut, 8 synanyşyk, bir belgä 24 sagatda 3 SMS (registrasiýa we parol aýratyn), aralary 1 we 3 minut. Gaýtadan iberilende şol bir kod gidýär, şonuň üçin gijä galan SMS hem işleýär. Bu hasap ýatda saklanýar, serwer täzeden açylanda nollanýar.
+- Ýakylanda gizlinlik syýasatyna «telefon belgisi SMS hyzmatyna iberilýär» diýen setiri goşmaly.
+
 ## Ätiýaçlyk nusgasy
 `/var/lib/romex` bukjasynyň hemmesini (`db.json`, `u/` suratlar, `backup/`) her gün başga ýere göçüriň, meselem başga serwere ýa-da bulut ammaryna. Serweriň öz içindäki ätiýaçlyk nusgasy, serweriň özi ýitse, kömek etmez.
 
 ## Entek ýok (indiki tapgyrlar)
-- SMS bilen parol dikeltmek. Häzir müşderi haýyş iberýär, admin täze parol berýär.
 - Telefona push-bildiriş. Häzir sahypa açyk wagty her 30 sekuntda täzelenýär.
 - Google bilen girmek. Öçürilen.
 - Maglumat bazasy häzir bir JSON faýl. Birnäçe müň sargyda çenli ýeterlik. Has köp bolsa PostgreSQL-e geçmeli.
