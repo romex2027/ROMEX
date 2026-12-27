@@ -52,6 +52,24 @@ Häzir öçük. Ýakmak üçin `ROMEX_DATA` bukjasynda `sms.json` faýlyny döre
 - Düzgün: 6 san, 30 minut, 8 synanyşyk, bir belgä 24 sagatda 3 SMS (registrasiýa we parol aýratyn), aralary 1 we 3 minut. Gaýtadan iberilende şol bir kod gidýär, şonuň üçin gijä galan SMS hem işleýär. Bu hasap ýatda saklanýar, serwer täzeden açylanda nollanýar.
 - Ýakylanda gizlinlik syýasatyna «telefon belgisi SMS hyzmatyna iberilýär» diýen setiri goşmaly.
 
+## Email kody (email bilen registrasiýa we parol dikeltmek)
+Häzir öçük. Ýakmak üçin `ROMEX_DATA` bukjasynda `mail.json` döretmeli (`chmod 600`) we serweri täzeden açmaly. Açary hiç haçan GitHub-a goýmaň. Mysal (salgyny we meýdan atlaryny hyzmatyň resminamasyndan barlaň):
+
+    {
+      "url": "https://api.HYZMAT.com/emails",
+      "headers": {"Authorization": "Bearer AÇAR"},
+      "json": {"from": "ROMEX <kod@DOMEN>", "to": ["{to}"], "subject": "{subject}", "text": "{text}", "html": "{html}"},
+      "perDay": 100
+    }
+
+- `perDay`: günde iň köp hat. Hyzmatyň mugt çäginden ýokary goýmaň.
+- Domen hyzmatda tassyklanmaly (SPF, DKIM), ýogsam hatlar spama düşýär.
+- `{"test": true}`: hat gitmeýär, kod serweriň ýazgysyna çykýar. Hakyky saýtda ulanmaň.
+- Synag: `node tools/test-mail.js adyňyz@gmail.com`
+- Düzgün SMS-däki ýaly: 6 san, 30 minut, 8 synanyşyk, bir emaile 24 sagatda 3 hat.
+- Email bilen hasap açanda telefon hem ýazylan bolsa we SMS ýanyk bolsa, telefon soňra SMS bilen aýratyn tassyklanýar.
+- Ýakylanda gizlinlik syýasatyna «email salgysy hat iberýän hyzmata iberilýär» diýen setiri goşmaly.
+
 ## Ätiýaçlyk nusgasy
 `/var/lib/romex` bukjasynyň hemmesini (`db.json`, `u/` suratlar, `backup/`) her gün başga ýere göçüriň, meselem başga serwere ýa-da bulut ammaryna. Serweriň öz içindäki ätiýaçlyk nusgasy, serweriň özi ýitse, kömek etmez.
 

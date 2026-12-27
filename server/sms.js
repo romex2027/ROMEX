@@ -25,7 +25,7 @@ function readConf(dir) {
   c.perDay = c.perDay > 0 ? +c.perDay : 200;
   return c;
 }
-const fill = (x, v) => typeof x === "string" ? x.replace(/\{(to|num|text)\}/g, (_, k) => v[k])
+const fill = (x, v) => typeof x === "string" ? x.replace(/\{(to|num|text|subject|html)\}/g, (_, k) => v[k])
   : Array.isArray(x) ? x.map(y => fill(y, v))
   : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, fill(y, v)])) : x;
 
@@ -45,33 +45,41 @@ async function one(c, num, text) {
   if (!r.ok || (c.okText && !t.includes(c.okText))) throw new Error("SMS hyzmaty: HTTP " + r.status);
 }
 
-function create(conf, send) {
+// Kod nirä gidýär: telefon (SMS) ýa-da email (mail.js KIND)
+const PHONE = {
+  tag: "SMS", tk: "", key: digits, bad: "eO5", full: "eO3",
+  ok: (n, conf) => conf.prefix.some(p => n.startsWith(p)) && !(n.startsWith("993") && n.length !== 11),
+  letter: (lg, c) => (TEXT[lg] || TEXT[0])(c)
+};
+
+function create(conf, send, K) {
+  K = K || PHONE;
   // M: belgi boýunça kod we hasap. T: biletler (brauzer diňe bileti saklaýar; at, parolyň hash-y şu ýerde)
   const M = new Map(), T = new Map();
   let day = 0, dayEnd = 0;
   send = send || deliver;
   setInterval(() => { const now = Date.now(); for (const [k, r] of M) if (now > r.reset && !(r.exp > now)) M.delete(k); for (const [k, t] of T) if (now > t.exp) T.delete(k); }, 10 * 60e3).unref();
   const tick = tk => { const t = typeof tk === "string" ? T.get(tk) : null; if (!t || Date.now() > t.exp) throw err("eO2"); return t; };
-  // kd: "r" registrasiýa, "p" parol dikeltmek
+  // kd: "r" registrasiýa, "p" parol dikeltmek, "b" email hasabyna telefon goşmak
   async function start(kd, ph, lg, data, tk) {
-    const n = digits(ph), key = kd + n, now = Date.now();
-    if (!conf.prefix.some(p => n.startsWith(p)) || (n.startsWith("993") && n.length !== 11)) throw err("eO5");
+    const n = K.key(ph), key = kd + n, now = Date.now();
+    if (!K.ok(n, conf)) throw err(K.bad);
     let r = M.get(key);
     if (!r || now > r.reset) { r = { cnt: 0, reset: now + DAY, last: 0, code: r && r.code, exp: r && r.exp, tr: r && r.tr }; M.set(key, r); }
     const alive = !!r.code && now < r.exp, wait = r.cnt ? r.last + (GAPS[r.cnt - 1] || 0) - now : 0, full = r.cnt >= PER_PHONE;
     let sent = 0;
-    if (!alive && full) throw err("eO3");
+    if (!alive && full) throw err(K.full);
     if (!(alive && (wait > 0 || full))) {
       if (wait > 0) throw err("eO6");
       if (now > dayEnd) { day = 0; dayEnd = now + DAY; }
-      if (day >= conf.perDay) { console.error("SMS: günlük çäk doldy (" + conf.perDay + ")"); throw err("eO4"); }
+      if (day >= conf.perDay) { console.error(K.tag + ": günlük çäk doldy (" + conf.perDay + ")"); throw err("eO4"); }
       const old = Object.assign({}, r);
       if (!alive) { r.code = String(crypto.randomInt(0, 1e6)).padStart(6, "0"); r.tr = 0; }
       day++; r.cnt++; r.last = now; r.exp = now + TTL; // iberilýänçä ikinji haýyş SMS ibermesin
-      try { await send(conf, n, (TEXT[lg] || TEXT[0])(r.code), r.cnt - 1); sent = 1; }
-      catch (e) { Object.assign(r, old); console.error(new Date().toISOString(), "sms", e.message); throw err("eO4"); }
+      try { await send(conf, n, K.letter(lg, r.code), r.cnt - 1); sent = 1; }
+      catch (e) { Object.assign(r, old); console.error(new Date().toISOString(), K.tag, e.message); throw err("eO4"); }
     }
-    tk = tk || crypto.randomBytes(24).toString("hex");
+    tk = tk || K.tk + crypto.randomBytes(24).toString("hex");
     T.set(tk, { kd, ph, key, data, exp: r.exp });
     const t2 = Date.now();
     return { ok: 1, tk, sent, left: PER_PHONE - r.cnt, gap: r.cnt < PER_PHONE ? Math.max(0, Math.ceil((r.last + GAPS[r.cnt - 1] - t2) / 1000)) : 0, ttl: Math.ceil((r.exp - t2) / 1000) };
@@ -94,4 +102,4 @@ function create(conf, send) {
     done(tk) { T.delete(tk); }
   };
 }
-module.exports = { readConf, create, deliver, digits };
+module.exports = { readConf, create, deliver, digits, fill };

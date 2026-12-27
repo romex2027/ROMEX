@@ -7,7 +7,7 @@ const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
 const core = require("./core");
-const sms = require("./sms");
+const sms = require("./sms"), mail = require("./mail");
 
 const ROOT = __dirname;
 const PORT = +process.env.PORT || 8080;
@@ -116,13 +116,16 @@ function cleanSessions() {
 }
 
 // ---------- SMS kody (sms.json bar bolsa) ----------
-const SMSP = new Set(["otpsend", "otpre", "rpsend", "rpchk", "rpset"]);
+const SMSP = new Set(["otpsend", "otpre", "rpsend", "rpchk", "rpset", "phsend"]);
 const SMSC = sms.readConf(DATA), OTP = SMSC && sms.create(SMSC);
+const MAILC = mail.readConf(DATA), MOTP = MAILC && sms.create(MAILC, mail.deliver, mail.KIND); // email kody (mail.json bar bolsa)
+const otpOf = tk => (typeof tk === "string" && tk[0] === "m" ? MOTP : OTP) || no_("eO2");
+const no_ = c => { throw Object.assign(new Error(c), { code: c }); };
 
 // ---------- synanyşyk çägi (parol saýlamaga garşy) ----------
 const RL = new Map();
-const LIMITED = { login: [10, 15], admin: [5, 15], register: [5, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60] };
-if (OTP) LIMITED.register = [40, 60]; // ýalňyş ýazylan kodlar hem şu ýere düşýär, hasap açmagy SMS çäkleri goraýar
+const LIMITED = { login: [10, 15], admin: [5, 15], register: [20, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60], phsend: [20, 60], phset: [40, 60], regem: [20, 60] };
+if (OTP || MOTP) LIMITED.register = [40, 60]; // ýalňyş ýazylan kodlar hem şu ýere düşýär, hasap açmagy SMS çäkleri goraýar
 function limited(ip, p) {
   const L = LIMITED[p]; if (!L) return false;
   const k = p + "|" + ip, now = Date.now(), win = L[1] * 60e3;
@@ -171,12 +174,19 @@ async function onApi(req, res, p) {
   try { const raw = await readBody(req); b = raw ? JSON.parse(raw) : {}; }
   catch (e) { return json(res, e.http || 400, { err: e.code || "e10" }); }
 
+  // telefonsyz (diňe email) hasap SMS sorap bilmeýär, şonuň üçin aýratyn, berk çäk
+  const hasPh = !!String(b.ph || "").trim(), mailReg = p === "register" && !MOTP && !b.tk && !!b.em && !hasPh;
+  // registrasiýa kod bilen: email ýazylan bolsa emaile, ýogsam telefona
+  const regOtp = p === "register" && !mailReg && (!!b.tk || (MOTP && b.em) || OTP);
+  if (mailReg && limited(ip, "regem")) return json(res, 429, { err: "eRl" });
+
   const cur = sessOf(req);
   let setC = null;
   const ctx = {
     s: cur ? { role: cur.s.role, ph: cur.s.ph } : null,
     adminOk,
     otpOn: !!OTP,
+    oteOn: !!MOTP,
     login(o) {
       if (cur) delete SS[cur.h];
       const t = crypto.randomBytes(32).toString("hex");
@@ -186,34 +196,59 @@ async function onApi(req, res, p) {
     },
     logout() { if (cur) delete SS[cur.h]; setC = cookieStr("", 0); core.markDirty(); },
     logoutAll(ph) { for (const [h, s] of Object.entries(SS)) if (s.ph === ph) delete SS[h]; if (cur && cur.s.ph === ph) setC = cookieStr("", 0); core.markDirty(); },
+    rebind(a, z) { for (const s of Object.values(SS)) if (s.ph === a) s.ph = z; core.markDirty(); },
     logoutOthers(ph) { for (const [h, s] of Object.entries(SS)) if (s.ph === ph && (!cur || h !== cur.h)) delete SS[h]; core.markDirty(); }
   };
   if (cur && cur.s.role === "c" && Date.now() - (cur.s.la || 0) > 3600e3) { cur.s.la = Date.now(); core.markDirty(); }
 
   let out;
   try {
-    if (SMSP.has(p) || (p === "register" && OTP)) {
-      const no = c => { throw Object.assign(new Error(c), { code: c }); };
-      if (!OTP) no("eO4");
+    if (SMSP.has(p) || regOtp || (p === "phset" && OTP)) {
+      const no = no_;
+      if (!OTP && !MOTP) no("eO4");
       if (p === "otpsend") {
         const d = core.handle("register", Object.assign({}, b, { dry: 1 }), ctx); // ilki hemme zady barla, SMS-i soň iber
-        return json(res, 200, await OTP.start("r", d.ph, b.lg, { b: { ph: b.ph, nm: b.nm, em: b.em, ms: b.ms, pv: b.pv, gd: b.gd, pw: "****" }, pwh: core.hashPw(String(b.pw)) }));
+        const byMail = MOTP && b.em;
+        if (!byMail && !(OTP && hasPh)) no("eO4");
+        // email tassyklananda telefon SMS bilen aýratyn tassyklanýar, şonuň üçin SMS ýanyk bolsa ony bu ýerde ýazmaýarys
+        return json(res, 200, await (byMail ? MOTP : OTP).start("r", byMail ? b.em : d.ph, b.lg, { b: { ph: byMail && OTP ? "" : b.ph, nm: b.nm, em: b.em, ms: b.ms, pv: b.pv, gd: b.gd, pw: "****" }, pwh: core.hashPw(String(b.pw)) }));
       }
-      if (p === "otpre") return json(res, 200, await OTP.again(b.tk, b.lg));
+      if (p === "phsend") {
+        if (!OTP) no("eO4");
+        const d = core.handle("phset", { ph: b.ph, dry: 1 }, ctx);
+        return json(res, 200, await OTP.start("b", d.ph, b.lg, { own: ctx.s.ph }));
+      }
+      if (p === "phset") {
+        if (!cur || cur.s.role !== "c") no("e10");
+        const t = OTP.check("b", b.tk, b.otc);
+        if (t.data.own !== cur.s.ph) no("eO2");
+        b = { ph: t.ph };
+      }
+      if (p === "otpre") return json(res, 200, await otpOf(b.tk).again(b.tk, b.lg));
       if (p === "rpsend") {
+        if (b.em) {
+          if (!MOTP) no("eO4");
+          const em = mail.norm(b.em);
+          if (!mail.KIND.ok(em)) no("eEm");
+          if (!core.getState().u.some(u => u.em === em)) no("eM7");
+          return json(res, 200, await MOTP.start("p", em, b.lg));
+        }
+        if (!OTP) no("eO4");
         const n = sms.digits(b.ph), u = n && core.getState().u.find(u => sms.digits(u.ph) === n);
         if (!u) no("eO7");
         return json(res, 200, await OTP.start("p", u.ph, b.lg));
       }
-      if (p === "rpchk") { OTP.check("p", b.tk, b.otc); return json(res, 200, { ok: 1 }); }
-      if (p === "rpset") { ctx.rpPh = OTP.verified(b.tk).ph; b = { pw: b.pw, tk: b.tk }; }
-      if (p === "register") { const t = OTP.check("r", b.tk, b.otc); b = t.data.b; ctx.pwh = t.data.pwh; }
+      if (p === "rpchk") { otpOf(b.tk).check("p", b.tk, b.otc); return json(res, 200, { ok: 1 }); }
+      if (p === "rpset") {
+        const t = otpOf(b.tk).verified(b.tk), u = b.tk[0] === "m" && core.getState().u.find(u => u.em === t.ph);
+        ctx.rpPh = b.tk[0] === "m" ? u && u.ph : t.ph; b = { pw: b.pw, tk: b.tk }; }
+      if (p === "register") { const t = otpOf(b.tk).check("r", b.tk, b.otc); b = t.data.b; ctx.pwh = t.data.pwh; }
     }
     out = core.handle(p, b, ctx);
-    if (p === "rpset") OTP.done(b.tk);
+    if (p === "rpset") otpOf(b.tk).done(b.tk);
     if (core.takeDirty()) { externalize(core.getState()); save(); }
   } catch (e) {
-    if (!/^(otpsend|otpre|rpsend|rpchk)$/.test(p)) rollback(); // bular maglumaty üýtgetmeýär
+    if (!/^(otpsend|otpre|rpsend|rpchk|phsend)$/.test(p)) rollback(); // bular maglumaty üýtgetmeýär
     if (e && e.code) return json(res, 400, { err: e.code }, setC ? { "Set-Cookie": setC } : null);
     console.error(new Date().toISOString(), "api", p, e);
     return json(res, 500, { err: "e10" });
@@ -294,6 +329,7 @@ process.on("SIGTERM", stop); process.on("SIGINT", stop);
 { const f = path.join(PUB, "index.html"); fs.stat(f, (e, st) => { if (!e) fileOf(f, st).catch(() => {}); }); } // öňünden gysyp goý
 server.listen(PORT, HOST, () => {
   console.log("ROMEX serweri işleýär: http://" + HOST + ":" + PORT + "  maglumat: " + DATA);
+  console.log("Email kody: " + (!MOTP ? "öçük (mail.json ýok)" : MAILC.test ? "synag, kod şu ýere ýazylýar" : "ýanyk"));
   console.log("SMS kody: " + (!OTP ? "öçük (sms.json ýok)" : SMSC.test ? "synag, kod şu ýere ýazylýar" : "ýanyk"));
   if (!process.env.ROMEX_ADMIN_HASH && !fs.existsSync(ADM)) console.warn("ÜNS: admin paroly goýulmady. Goýmak üçin: node tools/set-admin.js");
 });
