@@ -1,0 +1,29 @@
+# Render → New → Blueprint: ROMEX synag serweri (mugt). Maglumat Supabase-de saklanýar, gollanma: server/README.md
+services:
+  - type: web
+    name: romex
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: node server/tools/build-client.js
+    startCommand: node server/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: ROMEX_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: cf
+      - key: ROMEX_NOINDEX # synag döwri: Google gözleginde çykmasyn. Hakyky domende aýyrmaly
+        value: "1"
+      # Gizlin zatlar: Render sahypasynda özüňiz ýazýarsyňyz, bu ýere ýazylmaýar
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: ROMEX_ADMIN_PASSWORD
+        sync: false

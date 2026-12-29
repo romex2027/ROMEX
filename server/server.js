@@ -7,7 +7,7 @@ const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
 const core = require("./core");
-const sms = require("./sms"), mail = require("./mail"), push = require("./push");
+const sms = require("./sms"), mail = require("./mail"), push = require("./push"), store = require("./store");
 
 const ROOT = __dirname;
 const PORT = +process.env.PORT || 8080;
@@ -16,18 +16,22 @@ const DATA = path.resolve(process.env.ROMEX_DATA || path.join(ROOT, "data"));
 const PUB = path.join(ROOT, "public");
 const SECURE = process.env.ROMEX_SECURE === "1"; // HTTPS bolanda 1: cookie diňe HTTPS arkaly gider
 const TRUST_PROXY = process.env.TRUST_PROXY === "1"; // nginx yzynda bolsa 1 (hakyky IP üçin)
+const CF_PROXY = process.env.TRUST_PROXY === "cf"; // Render ýaly Cloudflare yzynda: hakyky IP cf-connecting-ip başlygynda
 const MAX_BODY = 16 * 1024 * 1024;
 const ADMIN_TTL = 24 * 3600e3, USER_TTL = 180 * 24 * 3600e3;
 
 const DB = path.join(DATA, "db.json"), UP = path.join(DATA, "u"), BK = path.join(DATA, "backup"), ADM = path.join(DATA, "admin.json");
 for (const d of [DATA, UP, BK]) fs.mkdirSync(d, { recursive: true });
+const SC = store.conf(process.env); // Supabase goýlan bolsa, maglumat şol ýerde saklanýar, disk diňe wagtlaýyn
+const ST = SC && store.create(SC, () => { console.error("Täze serwer açyldy, bu köne serwer ýapylýar"); setTimeout(() => process.exit(1), 300); });
 
 // ---------- ýatda saklamak ----------
 let SS = {}; // sessiýalar: tokeniň sha256 → {role, ph, t, la}
 let lastGood = "{}";
-function load() {
+function load(remote) {
   let j = { data: {}, ss: {} };
-  if (fs.existsSync(DB)) j = JSON.parse(fs.readFileSync(DB, "utf8"));
+  if (remote) j = JSON.parse(remote);
+  else if (fs.existsSync(DB)) j = JSON.parse(fs.readFileSync(DB, "utf8"));
   core.setState(j.data || {});
   SS = j.ss || {}; PS = j.ps || [];
   externalize(core.getState());
@@ -44,6 +48,7 @@ function save(force) {
   fs.closeSync(fd);
   fs.renameSync(tmp, DB);
   lastGood = txt;
+  if (ST) ST.mark(txt);
 }
 function rollback() { // ýalňyşlykda ýarym üýtgedilen maglumaty yzyna gaýtar
   const j = JSON.parse(lastGood);
@@ -76,6 +81,7 @@ function externalize(o) {
         const name = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 32) + "." + EXT[m[1]];
         const f = path.join(UP, name);
         if (!fs.existsSync(f)) fs.writeFileSync(f, buf);
+        if (ST) ST.image(name, buf);
         o[k] = "/u/" + name;
       }
     } else if (v && typeof v === "object") externalize(v);
@@ -83,8 +89,12 @@ function externalize(o) {
 }
 
 // ---------- admin paroly ----------
+// Terminal bolmadyk ýerde (Render) parol gizlin sazlamadan alynýar: ýatda diňe hash galýar
+let ADMH = "";
+{ const p = String(process.env.ROMEX_ADMIN_PASSWORD || "").trim(); delete process.env.ROMEX_ADMIN_PASSWORD;
+  if (p && p.length < 10) console.warn("ÜNS: ROMEX_ADMIN_PASSWORD gaty gysga (iň az 10 simwol), kabul edilmedi"); else if (p) ADMH = core.hashPw(p); }
 function adminOk(pw) {
-  let h = process.env.ROMEX_ADMIN_HASH || "";
+  let h = ADMH || process.env.ROMEX_ADMIN_HASH || "";
   if (!h && fs.existsSync(ADM)) { try { h = JSON.parse(fs.readFileSync(ADM, "utf8")).h || ""; } catch (e) {} }
   if (!h) return false;
   return core.verifyHash(h, pw);
@@ -125,7 +135,7 @@ const no_ = c => { throw Object.assign(new Error(c), { code: c }); };
 // ---------- telefona bildiriş (push) ----------
 // Ýazgylar sessiýalaryň ýanynda (PS) saklanýar: {e,k,a: brauzeriň salgysy we açary, h: sessiýa, role, ph, lg}
 let PS = [];
-const VK = push.keys(DATA);
+let VK = ST ? null : push.keys(DATA);
 const psDrop = f => { const n = PS.length; PS = PS.filter(x => !f(x)); if (PS.length !== n) core.markDirty(); };
 // Admin sessiýasy 1 günden gutarsa-da täze sargyt bildirişi gelýär; müşderide diňe giren wagty.
 const psOf = ph => PS.filter(x => ph === "admin" ? x.role === "a" : x.role === "c" && x.ph === ph && SS[x.h]);
@@ -174,6 +184,7 @@ const SEC_H = {
   "X-Frame-Options": "SAMEORIGIN",
   "Permissions-Policy": "geolocation=(), microphone=()"
 };
+if (process.env.ROMEX_NOINDEX === "1") SEC_H["X-Robots-Tag"] = "noindex, nofollow"; // synag döwri: Google gözleginde çykmasyn
 function send(res, code, body, h) {
   res.writeHead(code, Object.assign({}, SEC_H, h || {}));
   res.end(body);
@@ -186,7 +197,7 @@ function json(res, code, obj, h) {
 // nginx hakyky salgyny sanawyň SOŇUNA goşýar; başyndakyny müşderiniň özi ýazyp bilýär
 const RQ = new Map(); // soňky ýerine ýetirilen soraglar (gaýtalanma goragy, 1 sagat)
 setInterval(() => { const n = Date.now() - 3600e3; for (const [k, r] of RQ) if (r.t < n) RQ.delete(k); }, 5 * 60e3).unref();
-const ipOf = req => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim()) || req.socket.remoteAddress || "?";
+const ipOf = req => (CF_PROXY && String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim()) || req.socket.remoteAddress || "?";
 
 function readBody(req) {
   return new Promise((ok, no) => {
@@ -240,7 +251,7 @@ async function onApi(req, res, p) {
   };
   if (cur && cur.s.role === "c" && Date.now() - (cur.s.la || 0) > 3600e3) { cur.s.la = Date.now(); core.markDirty(); }
 
-  let out, n0 = 0, m0 = 0;
+  let out, n0 = 0, m0 = 0, wr = false;
   try {
     if (SMSP.has(p) || regOtp || (p === "phset" && OTP)) {
       const no = no_;
@@ -284,7 +295,7 @@ async function onApi(req, res, p) {
       if (p === "register") { const t = otpOf(b.tk).check("r", b.tk, b.otc); b = t.data.b; ctx.pwh = t.data.pwh; }
     }
     const rid = String(req.headers["x-rid"] || ""), rk = ctx.s && /^[a-f0-9]{24}$/.test(rid) ? ctx.s.role + ctx.s.ph + p + rid : "";
-    if (rk && RQ.has(rk)) return json(res, 200, RQ.get(rk).o); // internet kesilip gaýtadan gelen sorag: ikinji sargyt açma
+    if (rk && RQ.has(rk)) { await saved(); return json(res, 200, RQ.get(rk).o); } // internet kesilip gaýtadan gelen sorag: ikinji sargyt açma
     n0 = core.getState().n.length; m0 = core.getState().mi || 0;
     if (p === "push") { // telefon ýazylýar ýa-da öçürilýär
       if (!cur) no_("e10");
@@ -300,16 +311,20 @@ async function onApi(req, res, p) {
     if (p === "config") out.vapid = VK.pub;
     if (rk) RQ.set(rk, { o: out === undefined ? { ok: 1 } : out, t: Date.now() });
     if (p === "rpset") otpOf(b.tk).done(b.tk);
-    if (core.takeDirty()) { externalize(core.getState()); save(); }
+    if (core.takeDirty()) { wr = true; externalize(core.getState()); save(); }
     pushNew(p, ctx.s ? (ctx.s.role === "a" ? "admin" : ctx.s.ph) : null, n0, m0);
   } catch (e) {
     if (!/^(otpsend|otpre|rpsend|rpchk|phsend)$/.test(p)) rollback(); // bular maglumaty üýtgetmeýär
+    if (e && e.code === "eNet") return json(res, 503, { err: "eNet" });
     if (e && e.code) return json(res, 400, { err: e.code }, setC ? { "Set-Cookie": setC } : null);
     console.error(new Date().toISOString(), "api", p, e);
     return json(res, 500, { err: "e10" });
   }
+  // Supabase-e ýazylandygy tassyklanmasa "boldy" diýme. Sahypa gaýtadan iberende şol bir rid bilen gelýär, ikinji sargyt açylmaýar
+  if (wr) try { await saved(); } catch (e) { return json(res, 503, { err: "eNet" }, setC ? { "Set-Cookie": setC } : null); }
   json(res, 200, out === undefined ? { ok: 1 } : out, setC ? { "Set-Cookie": setC } : null);
 }
+const saved = () => ST ? ST.flush().catch(e => { console.error(new Date().toISOString(), e.message); throw Object.assign(new Error("eNet"), { code: "eNet" }); }) : null;
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 // Sahypa faýllary: gysylan görnüşi ýatda saklanýar; ETag üýtgemese telefon özündäki nusgany ulanýar (304)
@@ -348,6 +363,13 @@ function onStatic(req, res, url) {
     if (!f.startsWith(PUB + path.sep)) return send(res, 404, "");
   }
   fs.stat(f, (err, st) => {
+    if (err && ST && url.startsWith("/u/") && !req.again) { // serwer oýanandan soň surat diskde ýok: Supabase-den al
+      req.again = 1;
+      return ST.fetchImg(path.basename(f)).then(b => {
+        if (!b) return send(res, 404, "");
+        const tmp = f + "." + crypto.randomBytes(4).toString("hex"); fs.writeFileSync(tmp, b); fs.renameSync(tmp, f); onStatic(req, res, url);
+      }).catch(e => { console.error(e.message); if (!res.headersSent) send(res, 502, "", { "Cache-Control": "no-store" }); });
+    }
     if (err || !st.isFile()) return send(res, 404, "Tapylmady", { "Content-Type": "text/plain; charset=utf-8" });
     const ext = path.extname(f).toLowerCase();
     if (!url.startsWith("/u/")) return fileOf(f, st).then(o => {
@@ -381,15 +403,20 @@ process.on("uncaughtException", e => console.error(new Date().toISOString(), "ý
 process.on("unhandledRejection", e => console.error(new Date().toISOString(), "ýalňyşlyk", e));
 server.requestTimeout = 120e3;
 
-load();
-backup();
+async function boot() {
+  if (ST) { const txt = await ST.open(); VK = push.parse(await ST.secret("vapid", push.make)); load(txt); await ST.flush(60e3); }
+  else load();
+  backup();
+  listen();
+}
 setInterval(() => { cleanSessions(); backup(); try { save(); } catch (e) { console.error(e); } }, 3600e3).unref();
-const stop = () => { try { save(); } catch (e) {} process.exit(0); };
+const stop = async () => { server.close(); try { save(); if (ST) await ST.flush(15e3); } catch (e) { console.error(e.message); } process.exit(0); };
 process.on("SIGTERM", stop); process.on("SIGINT", stop);
 { const f = path.join(PUB, "index.html"); fs.stat(f, (e, st) => { if (!e) fileOf(f, st).catch(() => {}); }); } // öňünden gysyp goý
-server.listen(PORT, HOST, () => {
-  console.log("ROMEX serweri işleýär: http://" + HOST + ":" + PORT + "  maglumat: " + DATA);
+const listen = () => server.listen(PORT, HOST, () => {
+  console.log("ROMEX serweri işleýär: http://" + HOST + ":" + PORT + "  maglumat: " + (ST ? "Supabase" : DATA));
   console.log("Email kody: " + (!MOTP ? "öçük (mail.json ýok)" : MAILC.test ? "synag, kod şu ýere ýazylýar" : "ýanyk"));
   console.log("SMS kody: " + (!OTP ? "öçük (sms.json ýok)" : SMSC.test ? "synag, kod şu ýere ýazylýar" : "ýanyk"));
-  if (!process.env.ROMEX_ADMIN_HASH && !fs.existsSync(ADM)) console.warn("ÜNS: admin paroly goýulmady. Goýmak üçin: node tools/set-admin.js");
+  if (!ADMH && !process.env.ROMEX_ADMIN_HASH && !fs.existsSync(ADM)) console.warn("ÜNS: admin paroly goýulmady. Goýmak üçin: node tools/set-admin.js");
 });
+boot().catch(e => { console.error("AÇYLMADY:", e.message); process.exit(1); });

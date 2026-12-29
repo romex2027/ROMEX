@@ -85,3 +85,17 @@ Häzir öçük. Ýakmak üçin `ROMEX_DATA` bukjasynda `mail.json` döretmeli (`
 ## Entek ýok (indiki tapgyrlar)
 - Google bilen girmek. Öçürilen.
 - Maglumat bazasy häzir bir JSON faýl. Birnäçe müň sargyda çenli ýeterlik. Has köp bolsa PostgreSQL-e geçmeli.
+
+## Mugt synag serweri: Render + Supabase
+Diňe 5–10 adam bilen synag üçin. 15 minut giren bolmasa serwer uklaýar, soňky ilkinji açylyş 1 minut töweregi çekýär. Söwda başlanda hemişelik serwere geçmeli.
+
+1. **Supabase**: täze taslama → SQL Editor → `deploy/supabase.sql` ýazgysyny goýuň → Run.
+2. **Render**: New → Blueprint → şu GitHub ammary (`render.yaml` sazlamalary özi goýýar).
+3. Render-iň soran üç gizlin sazlamasy:
+   - `SUPABASE_URL`: `https://xxxx.supabase.co`
+   - `SUPABASE_KEY`: gizlin açar (`sb_secret_...`). Publishable/anon açar kabul edilmeýär.
+   - `ROMEX_ADMIN_PASSWORD`: admin paroly, iň az 10 simwol.
+
+`ROMEX_NOINDEX=1` sahypany Google gözleginden gizleýär. Hakyky domene geçilende şony aýyryň.
+
+Gizlin zatlary hiç haçan GitHub-a ýazmaň. Maglumat `romex_kv` tablisasynda (`db`), soňky 14 günüň nusgasy `bk-...` setirlerinde, suratlar Storage-iň ýapyk `romex` bukjasynda. Bir maglumat bilen diňe bir serwer işläp bilýär: täzesi açylanda könesi özi ýapylýar.

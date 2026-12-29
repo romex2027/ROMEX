@@ -10,13 +10,14 @@ const hm = (k, d) => crypto.createHmac("sha256", k).update(d).digest();
 const HOSTS = /^(fcm\.googleapis\.com|jmt17\.google\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
 const TEST = process.env.ROMEX_PUSH_TEST || ""; // diňe synag üçin: "http://127.0.0.1:PORT/"
 
+const make = () => JSON.stringify({ jwk: crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ format: "jwk" }) });
 function keys(dir) {
   const f = path.join(dir, "vapid.json");
-  if (!fs.existsSync(f)) {
-    const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-    fs.writeFileSync(f, JSON.stringify({ jwk: privateKey.export({ format: "jwk" }) }), { mode: 0o600 });
-  }
-  const { jwk } = JSON.parse(fs.readFileSync(f, "utf8"));
+  if (!fs.existsSync(f)) fs.writeFileSync(f, make(), { mode: 0o600 });
+  return parse(fs.readFileSync(f, "utf8"));
+}
+function parse(txt) {
+  const { jwk } = JSON.parse(txt);
   return { priv: crypto.createPrivateKey({ key: jwk, format: "jwk" }), pub: b64(Buffer.concat([Buffer.from([4]), un(jwk.x), un(jwk.y)])) };
 }
 // Brauzerden gelen ýazgyny barla
@@ -83,4 +84,4 @@ function text(l, n, o) {
   else if (k === "n_fp" || k === "n_dl") return t(l, k, "", A[1]).replace(" ()", "");
   return t(l, k, ...A);
 }
-module.exports = { keys, clean, one, text, t, encrypt };
+module.exports = { keys, make, parse, clean, one, text, t, encrypt };
