@@ -403,14 +403,16 @@ process.on("uncaughtException", e => console.error(new Date().toISOString(), "ý
 process.on("unhandledRejection", e => console.error(new Date().toISOString(), "ýalňyşlyk", e));
 server.requestTimeout = 120e3;
 
+let READY = false; // maglumat doly okalmanka hiç zat ýazma: boş ýagdaý hakyky maglumatyň üstüne düşmesin
 async function boot() {
   if (ST) { const txt = await ST.open(); VK = push.parse(await ST.secret("vapid", push.make)); load(txt); await ST.flush(60e3); }
   else load();
+  READY = true;
   backup();
   listen();
 }
 setInterval(() => { cleanSessions(); backup(); try { save(); } catch (e) { console.error(e); } }, 3600e3).unref();
-const stop = async () => { server.close(); try { save(); if (ST) await ST.flush(15e3); } catch (e) { console.error(e.message); } process.exit(0); };
+const stop = async () => { server.close(); try { if (READY) { save(); if (ST) await ST.flush(15e3); } } catch (e) { console.error(e.message); } process.exit(0); };
 process.on("SIGTERM", stop); process.on("SIGINT", stop);
 { const f = path.join(PUB, "index.html"); fs.stat(f, (e, st) => { if (!e) fileOf(f, st).catch(() => {}); }); } // öňünden gysyp goý
 const listen = () => server.listen(PORT, HOST, () => {

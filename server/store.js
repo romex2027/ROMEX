@@ -11,6 +11,7 @@ function conf(env) {
   if (!url && !key) return null;
   if (!url || !key) throw new Error("SUPABASE_URL we SUPABASE_KEY ikisi hem gerek");
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && !(env.ROMEX_STORE_TEST && /^http:\/\/127\.0\.0\.1:\d+$/.test(url))) throw new Error("SUPABASE_URL ýalňyş. Şeýle bolmaly: https://xxxx.supabase.co");
+  if (/[^\x21-\x7e]/.test(key) || /^sb_secret_.{0,9}$/.test(key)) throw new Error("SUPABASE_KEY doly däl: açary Supabase sahypasyndaky göçürmek düwmesi bilen täzeden alyň (sb_secret_ sözünden soň uzyn harp-san bolmaly)");
   let role = key.startsWith("sb_secret_") ? "service_role" : "";
   if (key.startsWith("eyJ")) try { role = JSON.parse(Buffer.from(key.split(".")[1], "base64url")).role; } catch (e) {}
   if (role !== "service_role") throw new Error("SUPABASE_KEY ýalňyş: gizlin açar gerek (sb_secret_... ýa-da service_role), publishable/anon däl");
@@ -52,7 +53,7 @@ function create(C, die) {
         if (!r) { await insert("db", await pack(JSON.stringify({ data: {}, ss: {} }))); r = await get("db"); if (!r) throw new Error("Supabase: ilkinji ýazgy döremedi"); }
         const txt = unpack(r.v); JSON.parse(txt); ver = r.ver;
         if (!await put(r.v)) throw new Error("Supabase: başga serwer ýazýar, gaýtalanýar");
-        return txt;
+        opened = true; return txt;
       } catch (x) {
         e = x; console.error("Supabase:", x.message);
         if (x.status === 401 || x.status === 403) throw new Error("Supabase açary kabul etmedi (SUPABASE_KEY-i ýa-da deploy/supabase.sql işledilendigini barlaň)");
@@ -72,7 +73,8 @@ function create(C, die) {
   let cur = null, seq = 0, done = 0, run = false, day = "";
   const imgs = new Map(); let W = [];
   const settle = () => { W = W.filter(w => done >= w.s ? (w.ok(), false) : true); };
-  function mark(txt) { cur = txt; seq++; loop(); }
+  let opened = false;
+  function mark(txt) { if (!opened) return; cur = txt; seq++; loop(); }
   const known = new Set(); // bu serwer ýüklän ýa-da alan suratlar
   function image(name, buf) { if (!known.has(name)) imgs.set(name, buf); }
   async function up(name, buf) {
