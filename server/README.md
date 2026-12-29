@@ -32,6 +32,15 @@ Dizaýn üýtgedilende `src/app.html` täzelenýär. Soňra `node tools/build-cl
 6. `deploy/nginx.conf` faýlyny goýuň (domeni üýtgediň). HTTPS üçin: `sudo certbot --nginx -d DOMEN`
 7. Barlag: `curl https://DOMEN/health` → `{"ok":1}`
 
+## Tizlik we goragy barada
+- `tools/build-client.js` uly suratlary sahypadan çykaryp, `public/a/` bukjasyna goýýar. Sahypany täzeläniňizde `public/` bukjasyny DOLY göçüriň (diňe `index.html` däl).
+- Internet kesilip gaýtadan iberilen sargyt iki gezek ýazylmaýar (`X-Rid`).
+- **Telefonyň ekranyna gelýän bildiriş (push)** — `push.js`. Daşarky hyzmat ýa-da töleg gerek däl, brauzerleriň öz bildiriş serwerleri ulanylýar.
+  - Açar `ROMEX_DATA/vapid.json` ilkinji açylyşda özi döreýär. Ony GitHub-a goýmaň we pozmaň: pozulsa, her kim bildirişi täzeden açmaly bolýar. Ätiýaçlyk nusga alnanda bu faýly hem alyň.
+  - Diňe `https://` salgyda işleýär (we `localhost`). Serwer `fcm.googleapis.com`, `*.push.apple.com`, `updates.push.services.mozilla.com`, `*.notify.windows.com` salgylaryna çykyp bilmeli.
+  - Bildirişleriň sözleri `push-text.json`: ony `tools/build-client.js` sahypadaky sözlükden döredýär. Sahypa täzelense, serweri hem gaýtadan açyň.
+  - iPhone-da diňe sahypa «Home Screen-e goş» edilenden soň işleýär (iOS 16.4+).
+
 ## SMS kody (registrasiýa we parol dikeltmek)
 Häzir öçük. Ýakmak üçin `ROMEX_DATA` bukjasynda `sms.json` faýlyny döretmeli (diňe `romex` ulanyjysy okap bilsin: `chmod 600`) we serweri täzeden açmaly. Açary hiç haçan GitHub-a goýmaň. Mysal:
 
@@ -74,6 +83,5 @@ Häzir öçük. Ýakmak üçin `ROMEX_DATA` bukjasynda `mail.json` döretmeli (`
 `/var/lib/romex` bukjasynyň hemmesini (`db.json`, `u/` suratlar, `backup/`) her gün başga ýere göçüriň, meselem başga serwere ýa-da bulut ammaryna. Serweriň öz içindäki ätiýaçlyk nusgasy, serweriň özi ýitse, kömek etmez.
 
 ## Entek ýok (indiki tapgyrlar)
-- Telefona push-bildiriş. Häzir sahypa açyk wagty her 30 sekuntda täzelenýär.
 - Google bilen girmek. Öçürilen.
 - Maglumat bazasy häzir bir JSON faýl. Birnäçe müň sargyda çenli ýeterlik. Has köp bolsa PostgreSQL-e geçmeli.

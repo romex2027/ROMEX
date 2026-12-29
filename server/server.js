@@ -7,7 +7,7 @@ const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
 const core = require("./core");
-const sms = require("./sms"), mail = require("./mail");
+const sms = require("./sms"), mail = require("./mail"), push = require("./push");
 
 const ROOT = __dirname;
 const PORT = +process.env.PORT || 8080;
@@ -29,13 +29,13 @@ function load() {
   let j = { data: {}, ss: {} };
   if (fs.existsSync(DB)) j = JSON.parse(fs.readFileSync(DB, "utf8"));
   core.setState(j.data || {});
-  SS = j.ss || {};
+  SS = j.ss || {}; PS = j.ps || [];
   externalize(core.getState());
   save(true);
 }
 function save(force) {
   const st = core.getState();
-  const txt = JSON.stringify({ v: 1, saved: Date.now(), data: st, ss: SS });
+  const txt = JSON.stringify({ v: 1, saved: Date.now(), data: st, ss: SS, ps: PS });
   if (!force && txt === lastGood) return;
   const tmp = DB + ".tmp";
   const fd = fs.openSync(tmp, "w");
@@ -48,7 +48,7 @@ function save(force) {
 function rollback() { // ýalňyşlykda ýarym üýtgedilen maglumaty yzyna gaýtar
   const j = JSON.parse(lastGood);
   core.setState(j.data || {});
-  SS = j.ss || {};
+  SS = j.ss || {}; PS = j.ps || [];
   core.takeDirty();
 }
 function backup() {
@@ -122,12 +122,43 @@ const MAILC = mail.readConf(DATA), MOTP = MAILC && sms.create(MAILC, mail.delive
 const otpOf = tk => (typeof tk === "string" && tk[0] === "m" ? MOTP : OTP) || no_("eO2");
 const no_ = c => { throw Object.assign(new Error(c), { code: c }); };
 
+// ---------- telefona bildiriş (push) ----------
+// Ýazgylar sessiýalaryň ýanynda (PS) saklanýar: {e,k,a: brauzeriň salgysy we açary, h: sessiýa, role, ph, lg}
+let PS = [];
+const VK = push.keys(DATA);
+const psDrop = f => { const n = PS.length; PS = PS.filter(x => !f(x)); if (PS.length !== n) core.markDirty(); };
+// Admin sessiýasy 1 günden gutarsa-da täze sargyt bildirişi gelýär; müşderide diňe giren wagty.
+const psOf = ph => PS.filter(x => ph === "admin" ? x.role === "a" : x.role === "c" && x.ph === ph && SS[x.h]);
+function psSend(x, msg, n) {
+  push.one(VK, x, msg).then(r => {
+    if (r === "gone") { psDrop(y => y.e === x.e); if (core.takeDirty()) save(); }
+    else if (r === "again" && n < 3) setTimeout(() => { if (PS.includes(x)) psSend(x, msg, n + 1); }, [20e3, 120e3, 600e3][n]).unref();
+  }).catch(e => console.error("push", e));
+}
+function notify(ph, mk) { for (const x of psOf(ph)) try { const m = mk(x.lg); if (m && m.b) psSend(x, m, 0); } catch (e) { console.error("push", e); } }
+// Amaldan soň: täze döredilen bildirişleri we çat hatlaryny telefonlara iber
+function pushNew(p, who, n0, m0) {
+  const st = core.getState(), d = st.n.length - n0;
+  if (d > 0 && p !== "delme") for (const n of st.n.slice(0, d).reverse()) {
+    if (n.ph === who) continue; // öz eden işi barada özüne bildiriş ibermeýär
+    const o = st.o.find(o => o.id === n.id), adm = n.ph === "admin", pay = n.k === "n_wt" || n.k === "n_op";
+    notify(n.ph, l => ({ t: "ROMEX", b: push.text(l, n, o), g: (pay ? "w" : "o") + (n.id || n.k.replace(/\W/g, "")), u: adm && pay ? "nw" : o ? "n" + o.id : "nn" }));
+  }
+  if (["csend", "preq", "ppr"].includes(p)) {
+    const m = (st.m || [])[(st.m || []).length - 1];
+    if (m && m.i > m0) { const c = m.fr === "c", u = st.u.find(u => u.ph === m.ph) || {};
+      notify(c ? "admin" : m.ph, l => ({ t: c ? u.nm || "ROMEX" : "ROMEX", b: m.pq ? push.t(l, "pqT") : m.tx ? m.tx.slice(0, 160) : push.t(l, m.pa ? "pushA" : "pushI"), g: "c" + (c ? crypto.createHash("sha256").update(m.ph).digest("hex").slice(0, 16) : ""), u: "nc" })); }
+  }
+}
+
 // ---------- synanyşyk çägi (parol saýlamaga garşy) ----------
 const RL = new Map();
-const LIMITED = { login: [10, 15], admin: [5, 15], register: [20, 60], forgot: [5, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60], phsend: [20, 60], phset: [40, 60], regem: [20, 60] };
-if (OTP || MOTP) LIMITED.register = [40, 60]; // ýalňyş ýazylan kodlar hem şu ýere düşýär, hasap açmagy SMS çäkleri goraýar
-function limited(ip, p) {
-  const L = LIMITED[p]; if (!L) return false;
+// Bir jübi operatorynyň köp müşderisi bir IP-den gelip biler, şonuň üçin IP çägi giň, hasap çägi (ACC) dar
+const ACC = { login: [10, 15], forgot: [5, 60] };
+const LIMITED = { login: [120, 15], admin: [5, 15], register: [60, 60], forgot: [40, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60], phsend: [20, 60], phset: [40, 60], regem: [40, 60], order: [300, 60], buy: [300, 60], preq: [200, 60], csend: [1000, 10], opay: [300, 60], wtop: [200, 60], imgs: [300, 10], push: [300, 60] };
+if (OTP || MOTP) LIMITED.register = [120, 60]; // ýalňyş ýazylan kodlar hem şu ýere düşýär, hasap açmagy SMS çäkleri goraýar
+function limited(ip, p, L = LIMITED[p]) {
+  if (!L) return false;
   const k = p + "|" + ip, now = Date.now(), win = L[1] * 60e3;
   let r = RL.get(k);
   if (!r || now > r.r) { r = { c: 0, r: now + win }; RL.set(k, r); }
@@ -152,7 +183,10 @@ function json(res, code, obj, h) {
   if (txt.length < 1400 || !/\bgzip\b/.test(res.ae || "")) return send(res, code, txt, H);
   zlib.gzip(txt, { level: 5 }, (e, z) => e ? send(res, code, txt, H) : send(res, code, z, Object.assign(H, { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" })));
 }
-const ipOf = req => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?";
+// nginx hakyky salgyny sanawyň SOŇUNA goşýar; başyndakyny müşderiniň özi ýazyp bilýär
+const RQ = new Map(); // soňky ýerine ýetirilen soraglar (gaýtalanma goragy, 1 sagat)
+setInterval(() => { const n = Date.now() - 3600e3; for (const [k, r] of RQ) if (r.t < n) RQ.delete(k); }, 5 * 60e3).unref();
+const ipOf = req => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim()) || req.socket.remoteAddress || "?";
 
 function readBody(req) {
   return new Promise((ok, no) => {
@@ -174,6 +208,11 @@ async function onApi(req, res, p) {
   try { const raw = await readBody(req); b = raw ? JSON.parse(raw) : {}; }
   catch (e) { return json(res, e.http || 400, { err: e.code || "e10" }); }
 
+  if (ACC[p]) { // bir hasaba garşy synanyşyklar (iki açar: şu IP-den we umumy, umumysy 5 esse giň)
+    const who = String(b.em || b.ph || "").toLowerCase().replace(/[^a-z0-9@._%+-]/g, "").replace(/^\+/, "").slice(0, 120);
+    if (limited(ip, p + "|" + who, ACC[p]) || limited("*", p + "|" + who, [ACC[p][0] * 5, ACC[p][1]])) return json(res, 429, { err: "eRl" });
+  }
+
   // telefonsyz (diňe email) hasap SMS sorap bilmeýär, şonuň üçin aýratyn, berk çäk
   const hasPh = !!String(b.ph || "").trim(), mailReg = p === "register" && !MOTP && !b.tk && !!b.em && !hasPh;
   // registrasiýa kod bilen: email ýazylan bolsa emaile, ýogsam telefona
@@ -188,20 +227,20 @@ async function onApi(req, res, p) {
     otpOn: !!OTP,
     oteOn: !!MOTP,
     login(o) {
-      if (cur) delete SS[cur.h];
+      if (cur) { delete SS[cur.h]; psDrop(x => x.h === cur.h); }
       const t = crypto.randomBytes(32).toString("hex");
       SS[tokH(t)] = { role: o.role, ph: o.ph || null, t: Date.now(), la: Date.now() };
       setC = cookieStr(t, Math.floor((o.role === "a" ? ADMIN_TTL : USER_TTL) / 1000));
       core.markDirty();
     },
-    logout() { if (cur) delete SS[cur.h]; setC = cookieStr("", 0); core.markDirty(); },
+    logout() { if (cur) { delete SS[cur.h]; psDrop(x => x.h === cur.h); } setC = cookieStr("", 0); core.markDirty(); },
     logoutAll(ph) { for (const [h, s] of Object.entries(SS)) if (s.ph === ph) delete SS[h]; if (cur && cur.s.ph === ph) setC = cookieStr("", 0); core.markDirty(); },
-    rebind(a, z) { for (const s of Object.values(SS)) if (s.ph === a) s.ph = z; core.markDirty(); },
+    rebind(a, z) { for (const s of Object.values(SS)) if (s.ph === a) s.ph = z; for (const x of PS) if (x.ph === a) x.ph = z; core.markDirty(); },
     logoutOthers(ph) { for (const [h, s] of Object.entries(SS)) if (s.ph === ph && (!cur || h !== cur.h)) delete SS[h]; core.markDirty(); }
   };
   if (cur && cur.s.role === "c" && Date.now() - (cur.s.la || 0) > 3600e3) { cur.s.la = Date.now(); core.markDirty(); }
 
-  let out;
+  let out, n0 = 0, m0 = 0;
   try {
     if (SMSP.has(p) || regOtp || (p === "phset" && OTP)) {
       const no = no_;
@@ -244,9 +283,25 @@ async function onApi(req, res, p) {
         ctx.rpPh = b.tk[0] === "m" ? u && u.ph : t.ph; b = { pw: b.pw, tk: b.tk }; }
       if (p === "register") { const t = otpOf(b.tk).check("r", b.tk, b.otc); b = t.data.b; ctx.pwh = t.data.pwh; }
     }
-    out = core.handle(p, b, ctx);
+    const rid = String(req.headers["x-rid"] || ""), rk = ctx.s && /^[a-f0-9]{24}$/.test(rid) ? ctx.s.role + ctx.s.ph + p + rid : "";
+    if (rk && RQ.has(rk)) return json(res, 200, RQ.get(rk).o); // internet kesilip gaýtadan gelen sorag: ikinji sargyt açma
+    n0 = core.getState().n.length; m0 = core.getState().mi || 0;
+    if (p === "push") { // telefon ýazylýar ýa-da öçürilýär
+      if (!cur) no_("e10");
+      const c = push.clean(b.sub); if (!c) no_("e10");
+      const o = String(req.headers.origin || ""), k = cur.s.role === "a" ? "admin" : cur.s.ph;
+      psDrop(x => x.e === c.e);
+      if (!b.off) {
+        PS.push({ ...c, h: cur.h, role: cur.s.role, ph: cur.s.ph, lg: [0, 1, 2, 3].includes(b.lg) ? b.lg : 0, u: /^https:\/\/[a-z0-9.:-]{3,100}$/i.test(o) ? o : "", t: Date.now() });
+        const L = PS.filter(x => (x.role === "a" ? "admin" : x.ph) === k); if (L.length > 6) psDrop(x => L.slice(0, -6).includes(x)); // bir adama iň köp 6 enjam
+      }
+      core.markDirty(); out = { ok: 1 };
+    } else out = core.handle(p, b, ctx);
+    if (p === "config") out.vapid = VK.pub;
+    if (rk) RQ.set(rk, { o: out === undefined ? { ok: 1 } : out, t: Date.now() });
     if (p === "rpset") otpOf(b.tk).done(b.tk);
     if (core.takeDirty()) { externalize(core.getState()); save(); }
+    pushNew(p, ctx.s ? (ctx.s.role === "a" ? "admin" : ctx.s.ph) : null, n0, m0);
   } catch (e) {
     if (!/^(otpsend|otpre|rpsend|rpchk|phsend)$/.test(p)) rollback(); // bular maglumaty üýtgetmeýär
     if (e && e.code) return json(res, 400, { err: e.code }, setC ? { "Set-Cookie": setC } : null);
@@ -286,7 +341,9 @@ function onStatic(req, res, url) {
     if (!/^[a-f0-9]{16,64}\.(jpg|png|webp|gif)$/.test(n)) return send(res, 404, "");
     f = path.join(UP, n);
   } else {
-    const rel = url === "/" ? "index.html" : decodeURIComponent(url.slice(1));
+    let rel = "index.html";
+    if (url !== "/") { try { rel = decodeURIComponent(url.slice(1)); } catch (e) { return send(res, 404, ""); } } // bozuk adres (/%)
+    if (rel.includes("\0")) return send(res, 404, "");
     f = path.resolve(PUB, rel);
     if (!f.startsWith(PUB + path.sep)) return send(res, 404, "");
   }
@@ -294,7 +351,7 @@ function onStatic(req, res, url) {
     if (err || !st.isFile()) return send(res, 404, "Tapylmady", { "Content-Type": "text/plain; charset=utf-8" });
     const ext = path.extname(f).toLowerCase();
     if (!url.startsWith("/u/")) return fileOf(f, st).then(o => {
-      const H = { "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": "no-cache", "ETag": o.tag, "Vary": "Accept-Encoding" };
+      const H = { "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": /^\/a\/[a-f0-9]{20}\.\w+$/.test(url) ? "public, max-age=31536000, immutable" : "no-cache", "ETag": o.tag, "Vary": "Accept-Encoding" };
       if (String(req.headers["if-none-match"] || "").split(",").some(x => x.trim().replace(/^W\//, "") === o.tag.slice(2))) return send(res, 304, undefined, H);
       const ae = res.ae, enc = o.br && /\bbr\b/.test(ae) ? "br" : o.gz && /\bgzip\b/.test(ae) ? "gzip" : "";
       const body = enc === "br" ? o.br : enc ? o.gz : o.raw;
@@ -308,7 +365,7 @@ function onStatic(req, res, url) {
       "Cache-Control": "public, max-age=31536000, immutable"
     }));
     if (req.method === "HEAD") return res.end();
-    fs.createReadStream(f).pipe(res);
+    fs.createReadStream(f).on("error", () => res.destroy()).pipe(res);
   });
 }
 
@@ -317,8 +374,11 @@ const server = http.createServer((req, res) => {
   res.ae = String(req.headers["accept-encoding"] || "");
   if (url === "/health") return json(res, 200, { ok: 1 });
   if (url.startsWith("/api/")) return onApi(req, res, url.slice(5)).catch(e => { console.error(e); try { json(res, 500, { err: "e10" }); } catch (_) {} });
-  onStatic(req, res, url);
+  try { onStatic(req, res, url); } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, ""); }
 });
+// garaşylmadyk ýalňyşlyk serweri öçürmesin: ýaz we işlemegini dowam et
+process.on("uncaughtException", e => console.error(new Date().toISOString(), "ýalňyşlyk", e));
+process.on("unhandledRejection", e => console.error(new Date().toISOString(), "ýalňyşlyk", e));
 server.requestTimeout = 120e3;
 
 load();
