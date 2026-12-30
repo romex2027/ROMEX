@@ -165,7 +165,7 @@ function pushNew(p, who, n0, m0) {
 const RL = new Map();
 // Bir jübi operatorynyň köp müşderisi bir IP-den gelip biler, şonuň üçin IP çägi giň, hasap çägi (ACC) dar
 const ACC = { login: [10, 15], forgot: [5, 60] };
-const LIMITED = { login: [120, 15], admin: [5, 15], register: [60, 60], forgot: [40, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60], phsend: [20, 60], phset: [40, 60], regem: [40, 60], order: [300, 60], buy: [300, 60], preq: [200, 60], csend: [1000, 10], opay: [300, 60], wtop: [200, 60], imgs: [300, 10], push: [300, 60] };
+const LIMITED = { login: [120, 15], admin: [5, 15], register: [60, 60], forgot: [40, 60], chpw: [10, 15], delme: [5, 15], resetpw: [30, 15], errlog: [30, 15], otpsend: [20, 60], otpre: [20, 60], rpsend: [20, 60], rpchk: [40, 60], rpset: [20, 60], phsend: [20, 60], phset: [40, 60], regem: [40, 60], order: [300, 60], buy: [300, 60], preq: [200, 60], csend: [1000, 10], opay: [300, 60], wtop: [200, 60], imgs: [300, 10], push: [300, 60], visit: [1500, 60] };
 if (OTP || MOTP) LIMITED.register = [120, 60]; // ýalňyş ýazylan kodlar hem şu ýere düşýär, hasap açmagy SMS çäkleri goraýar
 function limited(ip, p, L = LIMITED[p]) {
   if (!L) return false;
