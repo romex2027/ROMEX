@@ -10,7 +10,8 @@ Environment=HOST=127.0.0.1
 Environment=ROMEX_SECURE=1
 Environment=TRUST_PROXY=1
 Environment=ROMEX_DATA=/var/lib/romex
-ExecStart=/usr/bin/node server.js
+EnvironmentFile=-/etc/romex/env
+ExecStart=/opt/node/bin/node server.js
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

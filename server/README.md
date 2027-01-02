@@ -21,16 +21,15 @@ Saýtyň hakyky serweri. Ähli maglumat (ulanyjylar, sargytlar, harytlar, çat, 
 
 Dizaýn üýtgedilende `src/app.html` täzelenýär. Soňra `node tools/build-client.js` işledilýär we serwer täzeden açylýar.
 
-## VPS-e goýmak (Ubuntu)
-1. Node.js 20+ we nginx gurnaň: `sudo apt install nginx`, Node.js-i bolsa nodesource-dan gurnaň.
-2. Ulanyjy we bukjalar döretmek:
-   `sudo useradd -r -s /usr/sbin/nologin romex && sudo mkdir -p /opt/romex /var/lib/romex && sudo chown romex /var/lib/romex`
-3. `server` bukjasyny `/opt/romex/server` ýerine göçüriň we `node tools/build-client.js` işlediň.
-4. Admin paroly: `sudo -u romex ROMEX_DATA=/var/lib/romex node tools/set-admin.js`
-5. `deploy/romex.service` faýlyny `/etc/systemd/system/` bukjasyna göçüriň, soňra işlediň:
-   `sudo systemctl enable --now romex`
-6. `deploy/nginx.conf` faýlyny goýuň (domeni üýtgediň). HTTPS üçin: `sudo certbot --nginx -d DOMEN`
-7. Barlag: `curl https://DOMEN/health` → `{"ok":1}`
+## VPS-e goýmak (Ubuntu 24.04, root)
+1. GitHub-dan diňe okaýan açar: `ssh-keygen -q -t ed25519 -N '' -C romex-server -f /root/.ssh/romex && cat /root/.ssh/romex.pub`. Çykan setiri GitHub → ammar → Settings → Deploy keys → Add deploy key ýerine goýuň (**Allow write access** belgisiz).
+2. Kod: `git clone -c core.sshCommand="ssh -i /root/.ssh/romex -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git@github.com:romex2027/ROMEX.git /opt/romex`
+3. Gurmak: `bash /opt/romex/server/deploy/install.sh DOMEN` (Node.js, nginx, HTTPS, firewall, awtomat açylyş).
+4. Admin paroly: `romex-admin`
+5. Render/Supabase-däki maglumaty geçirmek: ilki Render-de serwisi saklaň (Suspend), soň `romex-import`. Serwerde eýýäm hasap ýa-da sargyt bar bolsa durýar. Hemmeler täzeden girmeli bolýar.
+
+Täzelemek: `romex-update` (GitHub-daky main). Täze kod açylmasa, öňki koda özi gaýdýar. Domeni üýtgetmek: `install.sh TÄZE-DOMEN`.
+Ýazgylar: `journalctl -u romex -n 50`. Maglumat: `/var/lib/romex`.
 
 ## Tizlik we goragy barada
 - `tools/build-client.js` uly suratlary sahypadan çykaryp, `public/a/` bukjasyna goýýar. Sahypany täzeläniňizde `public/` bukjasyny DOLY göçüriň (diňe `index.html` däl).
